@@ -9,3 +9,6 @@ coverage/
 .vercel/
 .aistudio/
 mongo-export/
+
+.vercel
+.env*

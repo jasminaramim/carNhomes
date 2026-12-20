@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install --legacy-peer-deps",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/((?!api/|assets/|src/assets/|uploads/|favicon\\.ico|robots\\.txt).*)", "destination": "/index.html" }
