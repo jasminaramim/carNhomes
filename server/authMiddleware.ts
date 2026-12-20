@@ -1,6 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import { getApps, getApp, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,10 +23,26 @@ function loadProjectId(): string | undefined {
 }
 
 const projectId = loadProjectId();
-const adminApp = getApps().length
-  ? getApp()
-  : initializeApp(projectId ? { projectId } : {});
-const adminAuth = getAuth(adminApp);
+let cachedAdminAuth: { verifyIdToken: (token: string) => Promise<{ uid: string; email?: string; email_verified?: boolean; name?: unknown; picture?: unknown }> } | null = null;
+let adminAuthFailed = false;
+
+async function getFirebaseAdminAuth() {
+  if (cachedAdminAuth) return cachedAdminAuth;
+  if (adminAuthFailed) return null;
+  try {
+    const { getApps, getApp, initializeApp } = await import('firebase-admin/app');
+    const { getAuth } = await import('firebase-admin/auth');
+    const adminApp = getApps().length
+      ? getApp()
+      : initializeApp(projectId ? { projectId } : {});
+    cachedAdminAuth = getAuth(adminApp);
+    return cachedAdminAuth;
+  } catch (err) {
+    adminAuthFailed = true;
+    console.error('Firebase Admin unavailable in this runtime:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
 
 export interface AuthedUser {
   uid: string;
@@ -71,6 +85,8 @@ async function resolveAuthUser(req: Request): Promise<AuthedUser | null> {
   }
 
   try {
+    const adminAuth = await getFirebaseAdminAuth();
+    if (!adminAuth) return null;
     const decoded = await adminAuth.verifyIdToken(token);
     const email = (decoded.email || '').toLowerCase();
     const emailVerified = Boolean(decoded.email_verified);
