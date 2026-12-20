@@ -1,0 +1,6 @@
+{
+  "name": "CarNhomes",
+  "description": "Multi-category online marketplace for Cars, Bikes, Properties, and Automotive Accessories in Bangladesh with verified sellers, admin approval workflows, and e-commerce checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
