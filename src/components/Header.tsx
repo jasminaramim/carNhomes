@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ChevronDown,
   LayoutDashboard,
-  LocateFixed,
   LogOut,
   MapPin,
   Menu,
@@ -39,8 +38,6 @@ export const Header: React.FC = () => {
     setCartOpen,
     selectedLocation,
     setSelectedLocation,
-    detectLocation,
-    detectingLocation,
   } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -100,17 +97,6 @@ export const Header: React.FC = () => {
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setLocOpen(false)} aria-hidden="true" />
                 <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border border-slate-200 shadow-lg p-2 z-20 max-h-80 overflow-y-auto">
-                  <button
-                    onClick={() => {
-                      detectLocation();
-                      setLocOpen(false);
-                    }}
-                    disabled={detectingLocation}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-[#0f7640] bg-[#edf8f1] hover:bg-[#dbf3e4] mb-1.5 cursor-pointer"
-                  >
-                    <LocateFixed className="w-3.5 h-3.5" />
-                    {detectingLocation ? 'লোকেশন খুঁজছে...' : 'আমার বর্তমান লোকেশন'}
-                  </button>
                   <button
                     onClick={() => {
                       setSelectedLocation('');
@@ -281,26 +267,18 @@ export const Header: React.FC = () => {
           </button>
           <div className="border-t border-slate-100 pt-3 mt-2 space-y-2">
             {/* Mobile Location Selector */}
-            <div className="px-1 flex items-center gap-2">
+            <div className="px-1">
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
                 aria-label="এলাকা নির্বাচন করুন"
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
               >
                 <option value="">সকল এলাকা (বাংলাদেশ)</option>
                 {BANGLADESH_LOCATIONS.map((loc) => (
                   <option key={loc} value={loc}>{loc}</option>
                 ))}
               </select>
-              <button
-                onClick={() => detectLocation()}
-                disabled={detectingLocation}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#edf8f1] text-[#0f7640] text-xs font-semibold shrink-0"
-              >
-                <LocateFixed className="w-3.5 h-3.5" />
-                {detectingLocation ? '...' : 'GPS'}
-              </button>
             </div>
             {user ? (
               <>
