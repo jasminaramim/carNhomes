@@ -7,7 +7,6 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
-  MapPin,
   Menu,
   Package,
   PlayCircle,
@@ -18,10 +17,10 @@ import {
   Store,
   User,
   X,
+  Zap,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { BrandLogo } from './BrandLogo';
-import { BANGLADESH_LOCATIONS } from '../lib/validation';
 
 const NAV_LINKS = [
   { label: 'Home', path: '/' },
@@ -53,11 +52,9 @@ export const Header: React.FC = () => {
     cartCount,
     setCartOpen,
     selectedLocation,
-    setSelectedLocation,
   } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [locOpen, setLocOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
 
   const isActive = (path: string) => {
@@ -86,6 +83,16 @@ export const Header: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
+        {/* Highlighted Delivery Info Strip (Mobile & Tablet) */}
+        <div className="xl:hidden bg-[#edf8f1] border-b border-[#cce7d7]/80 px-3 py-1.5">
+          <div className="max-w-7xl mx-auto flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-[#0c5e33] min-w-0">
+            <Zap className="w-3.5 h-3.5 text-[#0f7640] fill-[#0f7640]/20 shrink-0" />
+            <span className="font-bold whitespace-nowrap">Delivery in 10 minutes</span>
+            <span className="text-[#0f7640]/50 shrink-0">·</span>
+            <span className="text-slate-700 font-medium truncate">37 no Bagichartek-Rampura</span>
+          </div>
+        </div>
+
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
           {/* Main Top Row */}
           <div className="h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
@@ -110,51 +117,19 @@ export const Header: React.FC = () => {
                 <BrandLogo />
               </button>
 
-              {/* Desktop Area Selector */}
-              <div className="relative hidden xl:block ml-1">
-                <button
-                  onClick={() => setLocOpen((o) => !o)}
-                  aria-label="Select Area"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer border border-slate-200/80"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-[#0f7640] shrink-0" />
-                  <span className="max-w-[92px] truncate">{selectedLocation || 'All Areas'}</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400" />
-                </button>
-                {locOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setLocOpen(false)} aria-hidden="true" />
-                    <div className="absolute left-0 mt-2 w-60 bg-white rounded-xl border border-slate-200 shadow-lg p-2 z-20 max-h-80 overflow-y-auto">
-                      <button
-                        onClick={() => {
-                          setSelectedLocation('');
-                          setLocOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
-                          !selectedLocation ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        All Areas (Bangladesh)
-                      </button>
-                      {BANGLADESH_LOCATIONS.map((loc) => (
-                        <button
-                          key={loc}
-                          onClick={() => {
-                            setSelectedLocation(loc);
-                            setLocOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
-                            selectedLocation === loc
-                              ? 'bg-[#edf8f1] font-semibold text-[#0f7640]'
-                              : 'text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          {loc}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+              {/* Highlighted Delivery Badge (Desktop) */}
+              <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#edf8f1] border border-[#cce7d7] shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[#0f7640] text-white flex items-center justify-center shrink-0">
+                  <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                </div>
+                <div className="leading-tight">
+                  <p className="text-[12px] font-bold text-[#0c5e33] whitespace-nowrap">
+                    Delivery in 10 minutes
+                  </p>
+                  <p className="text-[10.5px] font-medium text-slate-600 whitespace-nowrap">
+                    37 no Bagichartek-Rampura
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -296,13 +271,13 @@ export const Header: React.FC = () => {
                 </button>
               )}
 
-              {/* + Post Ad button RIGHT after Cart (visible on mobile, tablet & desktop) */}
+              {/* + Add Your Item button RIGHT after Cart (visible on mobile, tablet & desktop) */}
               <button
                 onClick={() => navigate(user ? '/seller' : '/auth')}
                 className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-lg bg-[#0f7640] text-white text-xs sm:text-sm font-medium hover:bg-[#0c5e33] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Post Ad</span>
+                <span>Add Your Item</span>
               </button>
             </div>
           </div>
@@ -357,20 +332,6 @@ export const Header: React.FC = () => {
             </button>
 
             <div className="border-t border-slate-100 pt-3 mt-2 space-y-2">
-              {/* Mobile Area Selector */}
-              <div className="px-1">
-                <select
-                  value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  aria-label="Select Area"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
-                >
-                  <option value="">All Areas (Bangladesh)</option>
-                  {BANGLADESH_LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
-              </div>
               {user ? (
                 <>
                   <button
@@ -435,7 +396,7 @@ export const Header: React.FC = () => {
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#0f7640] text-white text-sm font-medium"
               >
                 <Plus className="w-4 h-4" />
-                Post Ad
+                Add Your Item
               </button>
             </div>
           </div>
