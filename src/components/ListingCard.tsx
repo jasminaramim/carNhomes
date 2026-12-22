@@ -6,6 +6,7 @@ import {
   Calendar,
   Camera,
   Cog,
+  Flame,
   Fuel,
   Gauge,
   Heart,
@@ -47,10 +48,10 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
             { icon: Fuel, label: 'ট্যাংক', value: listing.specs.fuelCapacity || '—' },
           ]
         : [
-            { icon: Cog, label: 'ইঞ্জিন', value: listing.specs.engine || listing.specs.fuelType || '—' },
-            { icon: Gauge, label: 'গিয়ার', value: listing.specs.transmission || '—' },
-            { icon: Fuel, label: 'মাইলেজ', value: listing.specs.mileage || '—' },
-            { icon: Users, label: 'সিট', value: listing.specs.seats || '—' },
+            { icon: Cog, label: 'Engine', value: listing.specs.engine || listing.specs.fuelType || '—' },
+            { icon: Gauge, label: 'Transmission', value: listing.specs.transmission || '—' },
+            { icon: Fuel, label: 'Mileage', value: listing.specs.mileage || '—' },
+            { icon: Users, label: 'Seats', value: listing.specs.seats || '—' },
           ];
 
   const waMessage = `হ্যালো, আমি CarNhomes-এ "${listing.title}" (${formatBDT(listing.price)}) বিজ্ঞাপনটি সম্পর্কে জানতে চাই।`;
@@ -72,8 +73,9 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
   return (
     <article
       onClick={() => navigate(`/listing/${listing.id}`)}
-      className="group bg-white rounded-xl border border-slate-200/90 hover:border-[#0f7640]/50 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col cursor-pointer"
+      className="group bg-white rounded-2xl border border-slate-200/90 hover:border-[#0f7640]/50 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col cursor-pointer"
     >
+      {/* Image Section */}
       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
         <SafeImage
           src={listing.images[0]}
@@ -81,31 +83,37 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
           category={listing.category}
           className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ${isSold ? 'opacity-70 grayscale-[35%]' : ''}`}
         />
-        <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between gap-1.5 pointer-events-none">
+
+        {/* Top Badges */}
+        <div className="absolute inset-x-0 top-0 p-1.5 sm:p-2.5 flex items-center justify-between gap-1 pointer-events-none">
           <span
-            className={`text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded backdrop-blur-sm ${
+            className={`inline-flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-sm whitespace-nowrap ${
               isSold
                 ? 'bg-red-600 text-white'
-                : 'bg-[#0c2317]/80 text-white'
+                : 'bg-[#0f7640] text-white'
             }`}
           >
+            {!isSold && <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 fill-amber-300 shrink-0" />}
             {isSold
-              ? 'বিক্রি হয়ে গেছে'
+              ? 'Sold Out'
               : listing.featured
-                ? 'জনপ্রিয়'
+                ? 'Popular'
                 : listing.category === 'cars'
-                  ? 'গাড়ি'
+                  ? 'Car'
                   : listing.category === 'bikes'
-                    ? 'বাইক'
-                    : 'প্রপার্টি'}
+                    ? 'Bike'
+                    : 'Property'}
           </span>
+
           {listing.sellerVerified && !isSold && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/95 text-[#0f7640] shadow-sm">
-              <BadgeCheck className="w-3 h-3" />
-              ভেরিফায়েড
+            <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white text-slate-800 shadow-sm whitespace-nowrap">
+              <BadgeCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0f7640] shrink-0" />
+              <span className="hidden sm:inline">Verified Seller</span>
+              <span className="sm:hidden">Verified</span>
             </span>
           )}
         </div>
+
         {isSold && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span className="px-3.5 py-1 rounded-md bg-red-600/90 text-white text-xs font-bold shadow">
@@ -113,57 +121,63 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
             </span>
           </div>
         )}
-        <div className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-medium tabular-nums">
+
+        {/* Photo Counter */}
+        <div className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] sm:text-[11px] font-medium tabular-nums">
           <Camera className="w-3 h-3" />
           1/{Math.max(1, listing.images.length)}
         </div>
       </div>
 
-      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-2.5">
+      {/* Content Section */}
+      <div className="p-2 sm:p-4 flex flex-col flex-1 min-w-0">
+        {/* Title + Price Row */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-3 mb-2 sm:mb-3 min-w-0">
           <div className="min-w-0">
-            <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#0f7640] transition-colors truncate">
+            <h3 className="text-[12.5px] sm:text-[16px] font-bold text-[#0f172a] group-hover:text-[#0f7640] transition-colors truncate leading-snug">
               {listing.title}
             </h3>
-            <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 truncate">
-              <MapPin className="w-3 h-3 text-[#0f7640] shrink-0" />
+            <p className="mt-0.5 sm:mt-1 flex items-center gap-1 text-[10.5px] sm:text-xs text-slate-500 truncate">
+              <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               <span className="truncate">{listing.location}</span>
             </p>
-            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 truncate">
+            <p className="mt-0.5 flex items-center gap-1 text-[10.5px] sm:text-xs text-slate-500 truncate">
               {listing.category === 'properties' ? (
                 <>
-                  <Tag className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span className="truncate">{listing.specs.condition || listing.subCategory || 'রেডি'}</span>
+                  <Tag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">{listing.specs.condition || listing.subCategory || 'Ready'}</span>
                 </>
               ) : (
                 <>
-                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                  <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
                   <span className="tabular-nums truncate">
-                    {listing.brand ? `${listing.brand} · ` : ''}
-                    {listing.year ? listing.year : '—'}
+                    Model: {listing.year || '—'}
                   </span>
                 </>
               )}
             </p>
           </div>
-          <div className="shrink-0 sm:text-right flex sm:block items-center justify-between gap-1">
-            <div className="inline-block px-1.5 sm:px-2 py-0.5 rounded bg-[#0f7640] text-white text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap">
+
+          <div className="shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-1 sm:gap-1.5">
+            <div className="inline-block px-2 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#0f7640] text-white text-[10.5px] sm:text-[13px] font-bold tabular-nums whitespace-nowrap shadow-xs">
               {formatBDT(listing.price)}
             </div>
-            <p className="sm:mt-0.5 text-[10px] font-medium text-[#0f7640] truncate">
-              {isSold ? 'বিক্রিত' : listing.negotiable ? 'আলোচনা সাপেক্ষে' : 'একদাম'}
-            </p>
+            <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#e8f5ee] text-[#0f7640] text-[9.5px] sm:text-[11px] font-semibold whitespace-nowrap">
+              <Tag className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              {isSold ? 'Sold' : listing.negotiable ? 'Negotiable' : 'Fixed'}
+            </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 py-1.5 sm:py-2 px-1 sm:px-1.5 rounded-lg bg-[#f6f9f7] border border-slate-100 mb-2.5 sm:mb-3 text-center">
+        {/* 4-Column Specs Box */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-1 gap-y-1.5 sm:gap-1.5 py-1.5 sm:py-2.5 px-1 sm:px-2.5 rounded-xl bg-slate-50 border border-slate-100 mb-2 sm:mb-3 text-center">
           {specs.map((spec) => {
             const SpecIcon = spec.icon;
             return (
               <div key={spec.label} className="min-w-0">
-                <SpecIcon className="w-3.5 h-3.5 mx-auto text-[#0f7640] mb-0.5" />
-                <p className="text-[9px] text-slate-500 leading-tight">{spec.label}</p>
-                <p className="text-[10px] font-semibold text-slate-800 truncate leading-tight mt-0.5">
+                <SpecIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 mx-auto text-[#0f7640] mb-0.5" />
+                <p className="text-[8.5px] sm:text-[10px] text-slate-400 leading-tight truncate">{spec.label}</p>
+                <p className="text-[9.5px] sm:text-[11px] font-bold text-slate-800 truncate leading-tight mt-0.5">
                   {spec.value}
                 </p>
               </div>
@@ -171,47 +185,51 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
           })}
         </div>
 
-        <div className="mt-auto flex items-center gap-1.5">
+        {/* Action Row: Contact Seller + Heart + Share */}
+        <div className="mt-auto flex items-center gap-1 sm:gap-2 min-w-0">
           {!isSold ? (
             <a
               href={directWaUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-[#0f7640] text-white text-[11px] sm:text-xs font-medium hover:bg-[#0c5e33] transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2.5 px-1.5 sm:px-3 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10.5px] sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs overflow-hidden"
             >
-              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              যোগাযোগ করুন
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden sm:inline">Contact Seller</span>
+              <span className="sm:hidden truncate">Contact</span>
             </a>
           ) : (
             <button
               disabled
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-slate-200 text-slate-500 text-[11px] sm:text-xs font-medium cursor-not-allowed whitespace-nowrap"
+              className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2.5 px-1.5 sm:px-3 rounded-lg bg-slate-200 text-slate-500 text-[10.5px] sm:text-[13px] font-semibold cursor-not-allowed whitespace-nowrap"
             >
-              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              বিক্রি হয়েছে
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              Sold Out
             </button>
           )}
+
           <button
             onClick={(e) => {
               e.stopPropagation();
               void toggleWishlistListing(listing);
             }}
-            aria-label={saved ? 'উইশলিস্ট থেকে সরান' : 'উইশলিস্টে রাখুন'}
-            className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+            aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+            className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
               saved
-                ? 'border-red-200 bg-red-50 text-red-500'
-                : 'border-slate-200 text-slate-500 hover:text-[#0f7640] hover:border-[#0f7640]/40 hover:bg-[#edf8f1]'
+                ? 'bg-red-50 text-red-500 border border-red-200'
+                : 'bg-[#e8f5ee] text-[#0f7640] hover:bg-[#d5ecdf]'
             }`}
           >
-            <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${saved ? 'fill-current' : ''}`} />
           </button>
+
           <button
             onClick={handleShare}
-            aria-label="শেয়ার করুন"
-            className="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:text-[#0f7640] hover:border-[#0f7640]/40 hover:bg-[#edf8f1] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            aria-label="Share listing"
+            className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-[#e8f5ee] text-[#0f7640] hover:bg-[#d5ecdf] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            <Share2 className="w-3.5 h-3.5" />
+            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>

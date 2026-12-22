@@ -131,9 +131,9 @@ export const HomePage: React.FC = () => {
       ? allCars
       : allCars.filter((c) => (c.subCategory || '').toLowerCase() === selectedCarCat.toLowerCase())
   ).slice(0, 12);
-  const bikes = listings.filter((l) => l.category === 'bikes' && matchesLoc(l)).slice(0, 8);
-  const properties = listings.filter((l) => l.category === 'properties' && matchesLoc(l)).slice(0, 8);
-  const popularAccessories = accessories.slice(0, 4);
+  const bikes = listings.filter((l) => l.category === 'bikes' && matchesLoc(l)).slice(0, 6);
+  const properties = listings.filter((l) => l.category === 'properties' && matchesLoc(l)).slice(0, 6);
+  const popularAccessories = accessories.slice(0, 6);
 
   const avgRating =
     reviews.length > 0
@@ -342,17 +342,21 @@ export const HomePage: React.FC = () => {
       {/* Cars Section with Category Tabs & 12 Cars */}
       {!loading && allCars.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4 mb-5">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-[#0f7640]">আমাদের কালেকশন</p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+            <div className="space-y-1.5">
+              <p className="text-sm sm:text-base font-bold tracking-wide text-[#0f7640]">
+                আমাদের কালেকশন
+              </p>
+              <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900 leading-snug">
                 সর্বাধিক খোঁজা গাড়ি সমূহ
               </h2>
-              <p className="text-sm text-slate-500 mt-1">সেরা দামে আপনার স্বপ্নের গাড়ি খুঁজে নিন।</p>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                সেরা দামে আপনার স্বপ্নের গাড়ি খুঁজে নিন।
+              </p>
             </div>
             <button
               onClick={() => navigate('/cars')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#0f7640]/30 text-[#0f7640] text-sm font-medium hover:bg-[#edf8f1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               সব গাড়ি দেখুন
               <ArrowRight className="w-4 h-4" />
@@ -390,35 +394,60 @@ export const HomePage: React.FC = () => {
               “{selectedCarCat}” ক্যাটাগরিতে এখনো কোনো গাড়ি নেই।
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
               {cars.map((car) => (
                 <ListingCard key={car.id} listing={car} />
               ))}
             </div>
           )}
+          <div className="mt-7 flex justify-center">
+            <button
+              onClick={() => navigate('/cars')}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              সব গাড়ি দেখুন
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </section>
       )}
 
       {/* Bikes Section */}
       {!loading && bikes.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">সর্বাধিক খোঁজা বাইক সমূহ</h2>
-              <p className="text-sm text-slate-500 mt-1">যাচাইকৃত বিক্রেতাদের থেকে পছন্দের বাইক কিনুন।</p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div className="space-y-1.5">
+              <p className="text-sm sm:text-base font-bold tracking-wide text-[#0f7640]">
+                আমাদের কালেকশন
+              </p>
+              <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900 leading-snug">
+                সর্বাধিক খোঁজা বাইক সমূহ
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                যাচাইকৃত বিক্রেতাদের থেকে পছন্দের বাইক কিনুন।
+              </p>
             </div>
             <button
               onClick={() => navigate('/bikes')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#0f7640]/30 text-[#0f7640] text-sm font-medium hover:bg-[#edf8f1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               সব বাইক দেখুন
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {bikes.map((bike) => (
               <ListingCard key={bike.id} listing={bike} />
             ))}
+          </div>
+          <div className="mt-7 flex justify-center">
+            <button
+              onClick={() => navigate('/bikes')}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              সব বাইক দেখুন
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </section>
       )}
@@ -426,23 +455,39 @@ export const HomePage: React.FC = () => {
       {/* Properties Section */}
       {!loading && properties.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">সর্বাধিক খোঁজা প্রপার্টি সমূহ</h2>
-              <p className="text-sm text-slate-500 mt-1">ফ্ল্যাট, বাড়ি, জমি ও কমার্শিয়াল স্পেস।</p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div className="space-y-1.5">
+              <p className="text-sm sm:text-base font-bold tracking-wide text-[#0f7640]">
+                আমাদের কালেকশন
+              </p>
+              <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900 leading-snug">
+                সর্বাধিক খোঁজা প্রপার্টি সমূহ
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                ফ্ল্যাট, বাড়ি, জমি ও কমার্শিয়াল স্পেস।
+              </p>
             </div>
             <button
               onClick={() => navigate('/properties')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#0f7640]/30 text-[#0f7640] text-sm font-medium hover:bg-[#edf8f1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               সব প্রপার্টি দেখুন
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {properties.map((prop) => (
               <ListingCard key={prop.id} listing={prop} />
             ))}
+          </div>
+          <div className="mt-7 flex justify-center">
+            <button
+              onClick={() => navigate('/properties')}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              সব প্রপার্টি দেখুন
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </section>
       )}
@@ -451,26 +496,39 @@ export const HomePage: React.FC = () => {
       {!loading && popularAccessories.length > 0 && (
         <section className="bg-white border-y border-slate-200/80 py-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="flex items-end justify-between gap-4 mb-7">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-[#e58524]">CARNHOMES স্টোর</p>
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">জনপ্রিয় এক্সেসরিজ</h2>
-                <p className="text-sm text-slate-500 mt-1">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+              <div className="space-y-1.5">
+                <p className="text-sm sm:text-base font-bold tracking-wide text-[#e58524]">
+                  CARNHOMES স্টোর
+                </p>
+                <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900 leading-snug">
+                  জনপ্রিয় এক্সেসরিজ
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                   হেলমেট, কার কেয়ার কিট ও রাইডিং এক্সেসরিজ — ক্যাশ অন ডেলিভারিতে।
                 </p>
               </div>
               <button
                 onClick={() => navigate('/accessories')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0c2317] text-white text-sm font-medium hover:bg-[#0f7640] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 সব পণ্য দেখুন
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
               {popularAccessories.map((product) => (
                 <AccessoryCard key={product.id} product={product} />
               ))}
+            </div>
+            <div className="mt-7 flex justify-center">
+              <button
+                onClick={() => navigate('/accessories')}
+                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm sm:text-[15px] font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                সব পণ্য দেখুন
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </section>

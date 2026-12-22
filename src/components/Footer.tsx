@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { BrandLogo } from './BrandLogo';
-import { DEFAULT_OFFICE_ADDRESS } from '../lib/validation';
 
 const SectionHeading: React.FC<{ title: string }> = ({ title }) => (
   <div className="mb-5">
@@ -63,12 +62,12 @@ export const Footer: React.FC = () => {
           <button
             onClick={() => navigate('/')}
             className="mb-5 cursor-pointer block"
-            aria-label="CarNhomes হোম"
+            aria-label="CarNhomes Home"
           >
             <BrandLogo variant="boxed" />
           </button>
           <p className="text-sm text-slate-300 leading-relaxed max-w-xs">
-            বাংলাদেশে গাড়ি, বাইক, প্রপার্টি এবং অটোমোটিভ এক্সেসরিজ কেনা-বেচার আপনার বিশ্বস্ত অনলাইন মার্কেটপ্লেস CarNhomes।
+            CarNhomes is your trusted online marketplace for buying and selling cars, bikes, properties and automotive accessories in Bangladesh.
           </p>
           <div className="flex items-center gap-2.5 mt-6">
             {socialItems.map((item) => {
@@ -92,15 +91,15 @@ export const Footer: React.FC = () => {
 
         {/* Column 2: Quick Links */}
         <div>
-          <SectionHeading title="দ্রুত লিংক" />
+          <SectionHeading title="Quick Links" />
           <ul className="space-y-2.5 text-sm text-slate-300">
             {[
-              { label: 'হোম', path: '/' },
-              { label: 'গাড়ি', path: '/cars' },
-              { label: 'বাইক', path: '/bikes' },
-              { label: 'প্রপার্টি', path: '/properties' },
-              { label: 'এক্সেসরিজ', path: '/accessories' },
-              { label: 'ভিডিও', path: '/videos' },
+              { label: 'Home', path: '/' },
+              { label: 'Cars', path: '/cars' },
+              { label: 'Bikes', path: '/bikes' },
+              { label: 'Properties', path: '/properties' },
+              { label: 'Accessories', path: '/accessories' },
+              { label: 'Videos', path: '/videos' },
             ].map((item) => (
               <li key={item.path}>
                 <button
@@ -116,15 +115,15 @@ export const Footer: React.FC = () => {
 
         {/* Column 3: Explore Categories */}
         <div>
-          <SectionHeading title="ক্যাটাগরি দেখুন" />
+          <SectionHeading title="Explore Categories" />
           <ul className="space-y-2.5 text-sm text-slate-300">
             {[
-              { label: 'গাড়ি কেনা-বেচা', path: '/cars' },
-              { label: 'বাইক কেনা-বেচা', path: '/bikes' },
-              { label: 'বাড়ি ও ফ্ল্যাট', path: '/properties' },
-              { label: 'জমি ও প্লট', path: '/properties' },
-              { label: 'গাড়ির এক্সেসরিজ', path: '/accessories' },
-              { label: 'বাইকের এক্সেসরিজ', path: '/accessories' },
+              { label: 'Buy & Sell Cars', path: '/cars' },
+              { label: 'Buy & Sell Bikes', path: '/bikes' },
+              { label: 'Houses & Apartments', path: '/properties' },
+              { label: 'Land & Plots', path: '/properties' },
+              { label: 'Car Accessories', path: '/accessories' },
+              { label: 'Bike Accessories', path: '/accessories' },
             ].map((item) => (
               <li key={item.label}>
                 <button
@@ -140,23 +139,23 @@ export const Footer: React.FC = () => {
 
         {/* Column 4: Contact Us */}
         <div>
-          <SectionHeading title="যোগাযোগ করুন" />
+          <SectionHeading title="Contact Us" />
           <ul className="space-y-3.5 text-sm text-slate-300">
             <li className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#22c55e] shrink-0 mt-0.5" />
               <span className="leading-relaxed">
-                {settings.officeAddress || DEFAULT_OFFICE_ADDRESS}
+                37 No. Bagichartek, Rampura, Dhaka, Bangladesh
               </span>
             </li>
             <li className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-[#22c55e] shrink-0" />
               {settings.contactEmail ? (
                 <a href={`mailto:${settings.contactEmail}`} className="hover:text-white break-all">
-                  ইমেইল করুন
+                  Email Us
                 </a>
               ) : (
                 <button onClick={() => navigate('/contact')} className="hover:text-white cursor-pointer">
-                  ইমেইল করুন
+                  Email Us
                 </button>
               )}
             </li>
@@ -168,7 +167,7 @@ export const Footer: React.FC = () => {
                 </a>
               ) : (
                 <button onClick={() => navigate('/contact')} className="hover:text-white cursor-pointer">
-                  যোগাযোগ করুন
+                  Contact Us
                 </button>
               )}
             </li>
@@ -177,7 +176,7 @@ export const Footer: React.FC = () => {
             onClick={() => navigate('/contact')}
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#159352] hover:bg-[#19a85e] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
           >
-            যোগাযোগ করুন
+            Get in Touch
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -186,7 +185,7 @@ export const Footer: React.FC = () => {
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
           <p>
-            © {new Date().getFullYear()} <span className="text-[#43b878] font-medium">CarNhomes</span>. সর্বস্বত্ব সংরক্ষিত।
+            © {new Date().getFullYear()} <span className="text-[#43b878] font-medium">CarNhomes</span>. All Rights Reserved.
             {' '}· Developed by{' '}
             <a
               href="https://jronix-software-solutions.vercel.app/"
@@ -199,10 +198,10 @@ export const Footer: React.FC = () => {
           </p>
           <div className="flex items-center gap-5">
             <button onClick={() => navigate('/privacy')} className="hover:text-white cursor-pointer">
-              প্রাইভেসি পলিসি
+              Privacy Policy
             </button>
             <button onClick={() => navigate('/contact')} className="hover:text-white cursor-pointer">
-              সাপোর্ট
+              Support
             </button>
           </div>
         </div>

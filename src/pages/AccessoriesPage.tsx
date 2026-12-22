@@ -142,8 +142,8 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          {[1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+          {[1, 2, 3].map((i) => (
             <div key={i} className="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse">
               <div className="aspect-[4/3] bg-slate-200" />
               <div className="p-4 space-y-3">
@@ -161,7 +161,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           {filtered.map((product) => (
             <AccessoryCard key={product.id} product={product} />
           ))}

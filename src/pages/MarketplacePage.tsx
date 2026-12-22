@@ -247,7 +247,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
       <div>
         <p className="text-xs text-slate-500 mb-4 tabular-nums">মোট {filtered.length} টি বিজ্ঞাপন পাওয়া গেছে</p>
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse">
                 <div className="aspect-[4/3] bg-slate-200" />
@@ -265,7 +265,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {filtered.map((item) => <ListingCard key={item.id} listing={item} />)}
           </div>
         )}

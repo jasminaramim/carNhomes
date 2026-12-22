@@ -50,7 +50,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AppProvider>
-        <div className="min-h-screen flex flex-col bg-[#f6f8f7] text-slate-900">
+        <div className="min-h-screen flex flex-col bg-[#f6f8f7] text-slate-900 pb-[62px] lg:pb-0">
           <Header />
           <main className="flex-1">
             <RouteView />
