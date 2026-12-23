@@ -940,6 +940,36 @@ export async function saveAccessory(data: {
   }
 }
 
+export async function fetchSellerAccessories(): Promise<AccessoryItem[]> {
+  if (await isMongoActive()) {
+    return apiFetch<AccessoryItem[]>('/api/accessories?mine=true');
+  }
+  return [];
+}
+
+export async function updateSellerAccessory(
+  id: string,
+  data: Partial<{
+    title: string;
+    category: string;
+    brand: string;
+    sku: string;
+    price: number;
+    compareAtPrice: number | null;
+    stock: number;
+    description: string;
+    images: string[];
+  }>
+): Promise<void> {
+  if (await isMongoActive()) {
+    await apiFetch(`/api/accessories/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return;
+  }
+}
+
 export async function deleteAccessory(id: string): Promise<void> {
   if (await isMongoActive()) {
     await apiFetch(`/api/accessories/${encodeURIComponent(id)}`, { method: 'DELETE' });

@@ -5,6 +5,7 @@ import {
   Edit3,
   Inbox,
   LogOut,
+  Package,
   Plus,
   Tag,
   Trash2,
@@ -16,16 +17,19 @@ import {
 import { useApp } from '../contexts/AppContext';
 import {
   createListing,
+  deleteAccessory,
   deleteListing,
   fetchMyInquiries,
+  fetchSellerAccessories,
   fetchSellerListings,
   saveAccessory,
   toggleSellerListingSold,
   updateInquiryStatus,
+  updateSellerAccessory,
   updateSellerListing,
   uploadLocalImage,
 } from '../lib/firestoreApi';
-import { InquiryRecord, ListingCategory, ListingItem, ListingStatus } from '../types/marketplace';
+import { AccessoryItem, InquiryRecord, ListingCategory, ListingItem, ListingStatus } from '../types/marketplace';
 import {
   BANGLADESH_LOCATIONS,
   formatBDT,
@@ -62,9 +66,11 @@ const CAT_BN: Record<string, string> = {
 
 export const SellerDashboardPage: React.FC = () => {
   const { user, profile, navigate, notify, logout } = useApp();
-  const [tab, setTab] = useState<'listings' | 'inquiries'>('listings');
+  const [tab, setTab] = useState<'listings' | 'accessories' | 'inquiries'>('listings');
   const [statusFilter, setStatusFilter] = useState<'all' | ListingStatus>('all');
   const [listings, setListings] = useState<ListingItem[]>([]);
+  const [myAccessories, setMyAccessories] = useState<AccessoryItem[]>([]);
+  const [editingAccId, setEditingAccId] = useState<string | null>(null);
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
@@ -108,11 +114,13 @@ export const SellerDashboardPage: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const [lst, inq] = await Promise.all([
+      const [lst, acc, inq] = await Promise.all([
         fetchSellerListings(user.uid),
+        fetchSellerAccessories(),
         fetchMyInquiries(user.uid),
       ]);
       setListings(lst);
+      setMyAccessories(acc);
       setInquiries(inq);
     } catch (err) {
       notify(parseFirestoreError(err), 'error');
@@ -127,8 +135,12 @@ export const SellerDashboardPage: React.FC = () => {
 
   const resetForm = () => {
     setEditingId(null);
+    setEditingAccId(null);
     setCategory('cars');
     setSubCategory('');
+    setAccSku('');
+    setAccStock('10');
+    setAccComparePrice('');
     setTitle('');
     setBrand('');
     setModel('');
@@ -225,25 +237,37 @@ export const SellerDashboardPage: React.FC = () => {
       }
       setSubmitting(true);
       try {
-        await saveAccessory({
-          sku: (accSku.trim() || `ACC-${Date.now().toString().slice(-6)}`).toUpperCase(),
-          title: title.trim(),
-          category: subCategory.trim() || 'Car Accessories',
-          brand: brand.trim() || undefined,
-          price: numPrice,
-          compareAtPrice: accComparePrice ? Number(accComparePrice) : undefined,
-          stock: numStock,
-          description: description.trim(),
-          images: imageUrls.length > 0 ? imageUrls : [STUDIO_IMAGES.accessoryHelmetKit],
-          featured: false,
-          active: false,
-        });
-        notify('এক্সেসরিজ জমা হয়েছে! অ্যাডমিন অনুমোদন দিলে স্টোরে লাইভ হবে।', 'success');
+        if (editingAccId) {
+          await updateSellerAccessory(editingAccId, {
+            sku: (accSku.trim() || `ACC-${Date.now().toString().slice(-6)}`).toUpperCase(),
+            title: title.trim(),
+            category: subCategory.trim() || 'Car Accessories',
+            brand: brand.trim() || '',
+            price: numPrice,
+            compareAtPrice: accComparePrice ? Number(accComparePrice) : null,
+            stock: numStock,
+            description: description.trim(),
+            images: imageUrls.length > 0 ? imageUrls : [STUDIO_IMAGES.accessoryHelmetKit],
+          });
+          notify('এক্সেসরিজ সফলভাবে আপডেট হয়েছে।', 'success');
+        } else {
+          await saveAccessory({
+            sku: (accSku.trim() || `ACC-${Date.now().toString().slice(-6)}`).toUpperCase(),
+            title: title.trim(),
+            category: subCategory.trim() || 'Car Accessories',
+            brand: brand.trim() || undefined,
+            price: numPrice,
+            compareAtPrice: accComparePrice ? Number(accComparePrice) : undefined,
+            stock: numStock,
+            description: description.trim(),
+            images: imageUrls.length > 0 ? imageUrls : [STUDIO_IMAGES.accessoryHelmetKit],
+            featured: false,
+            active: false,
+          });
+          notify('এক্সেসরিজ জমা হয়েছে! অ্যাডমিন অনুমোদন দিলে স্টোরে লাইভ হবে।', 'success');
+        }
         setFormOpen(false);
         resetForm();
-        setAccSku('');
-        setAccStock('10');
-        setAccComparePrice('');
         await loadData();
       } catch (err) {
         notify(parseFirestoreError(err), 'error');
@@ -387,7 +411,7 @@ export const SellerDashboardPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200 pb-3 mb-6">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-6">
         <button
           onClick={() => setTab('listings')}
           className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
@@ -395,6 +419,15 @@ export const SellerDashboardPage: React.FC = () => {
           }`}
         >
           আমার বিজ্ঞাপন ({listings.length})
+        </button>
+        <button
+          onClick={() => setTab('accessories')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
+            tab === 'accessories' ? 'bg-[#edf8f1] text-[#0f7640]' : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          আমার এক্সেসরিজ ({myAccessories.length})
         </button>
         <button
           onClick={() => setTab('inquiries')}
@@ -406,6 +439,131 @@ export const SellerDashboardPage: React.FC = () => {
           বার্তাসমূহ ({inquiries.length})
         </button>
       </div>
+
+      {tab === 'accessories' && (
+        loading ? (
+          <p className="text-sm text-slate-500">আপনার এক্সেসরিজ লোড হচ্ছে...</p>
+        ) : myAccessories.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
+            <p className="text-base font-semibold text-slate-900">এখনো কোনো এক্সেসরিজ যোগ করেননি</p>
+            <p className="text-sm text-slate-500 mt-1 mb-5">
+              “নতুন বিজ্ঞাপন দিন” বাটনে ক্লিক করে ক্যাটাগরি হিসেবে “এক্সেসরিজ” বেছে নিন।
+            </p>
+            <button
+              onClick={() => {
+                resetForm();
+                setCategory('accessories');
+                setImageUrls([STUDIO_IMAGES.accessoryHelmetKit]);
+                setFormOpen(true);
+              }}
+              className="px-5 py-2.5 rounded-lg bg-[#0f7640] text-white text-sm font-semibold cursor-pointer"
+            >
+              প্রথম এক্সেসরিজ যোগ করুন
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {myAccessories.map((acc) => {
+              const outOfStock = acc.stock <= 0;
+              return (
+                <div
+                  key={acc.id}
+                  className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-4 sm:items-center justify-between"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-20 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-50">
+                      <SafeImage src={acc.images[0]} alt={acc.title} category="accessories" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            acc.active
+                              ? 'bg-[#edf8f1] text-[#0f7640]'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {acc.active ? 'অনুমোদিত লাইভ' : 'অনুমোদনের অপেক্ষায়'}
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            outOfStock
+                              ? 'bg-red-50 text-red-600'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {outOfStock ? 'স্টক শেষ (Out of Stock)' : `স্টক: ${acc.stock} টি`}
+                        </span>
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                        {acc.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {acc.category} · <strong className="text-[#0f7640]">{formatBDT(acc.price)}</strong>
+                        {acc.sku ? ` · SKU: ${acc.sku}` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={async () => {
+                        const nextStock = outOfStock ? 10 : 0;
+                        await updateSellerAccessory(acc.id, { stock: nextStock });
+                        notify(
+                          nextStock === 0
+                            ? 'পণ্যটি স্টক শেষ (Out of Stock) করা হয়েছে।'
+                            : 'পণ্যটি পুনরায় স্টকে (10 টি) আনা হয়েছে।',
+                          'success'
+                        );
+                        await loadData();
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                        outOfStock
+                          ? 'bg-[#e8f5ee] text-[#0f7640] hover:bg-[#d5ecdf]'
+                          : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      {outOfStock ? 'রিস্টক করুন' : 'স্টক শেষ করুন'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        resetForm();
+                        setEditingAccId(acc.id);
+                        setCategory('accessories');
+                        setTitle(acc.title);
+                        setSubCategory(acc.category);
+                        setBrand(acc.brand || '');
+                        setAccSku(acc.sku || '');
+                        setAccStock(String(acc.stock));
+                        setAccComparePrice(acc.compareAtPrice ? String(acc.compareAtPrice) : '');
+                        setPrice(String(acc.price));
+                        setDescription(acc.description);
+                        setImageUrls(acc.images.length > 0 ? acc.images : [STUDIO_IMAGES.accessoryHelmetKit]);
+                        setFormOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      সম্পাদনা
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await deleteAccessory(acc.id);
+                        notify('এক্সেসরিজ মুছে ফেলা হয়েছে।', 'info');
+                        await loadData();
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      )}
 
       {tab === 'listings' && (
         loading ? (
@@ -580,7 +738,11 @@ export const SellerDashboardPage: React.FC = () => {
           <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl">
             <div className="sticky top-0 bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
               <h2 className="text-lg font-semibold text-slate-900">
-                {editingId ? 'বিজ্ঞাপন সম্পাদনা (পুনঃঅনুমোদনের জন্য যাবে)' : 'নতুন বিজ্ঞাপন তৈরি করুন'}
+                {editingAccId
+                  ? 'এক্সেসরিজ সম্পাদনা'
+                  : editingId
+                    ? 'বিজ্ঞাপন সম্পাদনা (পুনঃঅনুমোদনের জন্য যাবে)'
+                    : 'নতুন বিজ্ঞাপন তৈরি করুন'}
               </h2>
               <button
                 onClick={() => setFormOpen(false)}
