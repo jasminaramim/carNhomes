@@ -134,36 +134,41 @@ export const VideosPage: React.FC = () => {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="w-12 h-12 rounded-full bg-[#0f7640]/95 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                  <span className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#0f7640]/95 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                    <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
                   </span>
                 </div>
-                <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded bg-[#0c2317]/85 text-white text-[11px] font-medium">
+                <span className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 px-1.5 sm:px-2.5 py-0.5 rounded bg-[#0c2317]/85 text-white text-[9.5px] sm:text-[11px] font-medium max-w-[65%] truncate">
                   {CATEGORY_BN[vid.category]}
                 </span>
+                {!getYouTubeEmbedUrl(vid.videoUrl) && !isValidHttpOrAssetUrl(vid.videoUrl || '') && (
+                  <span className="hidden sm:inline-block absolute top-3 right-3 px-2 py-0.5 rounded bg-amber-500/95 text-white text-[10px] font-semibold">
+                    রিভিউ গাইড
+                  </span>
+                )}
                 {vid.duration && (
-                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 text-white text-[11px] font-medium tabular-nums">
-                    <Clock className="w-3 h-3" />
+                  <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded bg-black/80 text-white text-[9.5px] sm:text-[11px] font-medium tabular-nums">
+                    <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                     {vid.duration}
                   </span>
                 )}
               </div>
 
-              <div className="p-4 flex flex-col flex-1">
-                <h2 className="text-[15px] font-semibold text-slate-900 group-hover:text-[#0f7640] transition-colors line-clamp-2 leading-snug">
+              <div className="p-2.5 sm:p-4 flex flex-col flex-1 min-w-0">
+                <h2 className="text-[12.5px] sm:text-[15px] font-semibold text-slate-900 group-hover:text-[#0f7640] transition-colors line-clamp-2 leading-snug">
                   {vid.title}
                 </h2>
-                <p className="mt-2 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                <p className="hidden sm:block mt-2 text-xs text-slate-600 line-clamp-2 leading-relaxed">
                   {vid.summary}
                 </p>
-                <div className="mt-auto pt-4 flex items-center justify-between text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1">
-                    <Eye className="w-3.5 h-3.5 text-[#0f7640]" />
+                <div className="mt-auto pt-2.5 sm:pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-[11px] sm:text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap truncate">
+                    <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0f7640] shrink-0" />
                     {vid.viewsLabel ? `${vid.viewsLabel} ভিউ` : 'নতুন ভিডিও'}
                   </span>
-                  <span className="font-semibold text-[#0f7640] inline-flex items-center gap-1">
+                  <span className="font-semibold text-[#0f7640] inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                     বিস্তারিত দেখুন
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   </span>
                 </div>
               </div>
@@ -271,11 +276,22 @@ export const VideosPage: React.FC = () => {
                     <ExternalLink className="w-4 h-4" />
                   </a>
                 ) : (
-                  <p className="text-xs text-slate-500">
-                    অ্যাডমিন প্যানেলের <strong>ভিডিও</strong> ট্যাব থেকে YouTube লিংক যুক্ত করলে এখানে সরাসরি ভিডিও চলবে।
-                  </p>
+                  <a
+                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(activeVideo.title)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-red-200 bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100"
+                  >
+                    YouTube-এ খুঁজুন
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
                 )}
               </div>
+              {!activeEmbedUrl && !activeSafeExternalUrl && (
+                <p className="text-xs text-slate-500">
+                  এই ভিডিওটিতে এখনো সরাসরি YouTube লিংক যুক্ত করা হয়নি। অ্যাডমিন প্যানেলের <strong>ভিডিও</strong> ট্যাব থেকে YouTube লিংক দিলে এখানে সরাসরি প্লে হবে।
+                </p>
+              )}
             </div>
           </div>
         </div>

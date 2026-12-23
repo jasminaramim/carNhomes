@@ -3,7 +3,9 @@ import {
   BadgeCheck,
   BarChart3,
   Check,
+  Copy,
   Database,
+  Eye,
   Layers,
   MessageSquare,
   Package,
@@ -116,6 +118,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [accessories, setAccessories] = useState<AccessoryItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
@@ -728,11 +731,16 @@ export const AdminDashboardPage: React.FC = () => {
                 <th className="px-4 py-3 font-medium">মোট</th>
                 <th className="px-4 py-3 font-medium">পেমেন্ট</th>
                 <th className="px-4 py-3 font-medium">অবস্থা</th>
+                <th className="px-4 py-3 font-medium text-right">বিস্তারিত</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {orders.map((ord) => (
-                <tr key={ord.id}>
+                <tr
+                  key={ord.id}
+                  onClick={() => setSelectedOrder(ord)}
+                  className="hover:bg-slate-50/90 transition-colors cursor-pointer"
+                >
                   <td className="px-4 py-3">
                     <p className="font-mono text-xs text-slate-700">{ord.id}</p>
                     <p className="text-xs text-slate-400">{formatTimestamp(ord.createdAt)}</p>
@@ -742,8 +750,46 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="text-xs text-slate-500">{ord.customerPhone} · {ord.city}</p>
                   </td>
                   <td className="px-4 py-3 font-semibold tabular-nums">{formatBDT(ord.total)}</td>
-                  <td className="px-4 py-3 uppercase text-xs font-medium">{ord.paymentMethod}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-xs space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full uppercase text-[10px] font-bold text-white ${
+                          ord.paymentMethod === 'bkash'
+                            ? 'bg-[#e2136e]'
+                            : ord.paymentMethod === 'nagad'
+                              ? 'bg-[#f15a24]'
+                              : ord.paymentMethod === 'rocket'
+                                ? 'bg-[#8c3494]'
+                                : 'bg-[#0f7640]'
+                        }`}
+                      >
+                        {ord.paymentMethod}
+                      </span>
+                      {['bkash', 'nagad', 'rocket'].includes(ord.paymentMethod) && (
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            ord.paymentStatus === 'paid'
+                              ? 'bg-[#e8f5ee] text-[#0f7640]'
+                              : ord.paymentStatus === 'failed'
+                                ? 'bg-red-50 text-red-600'
+                                : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {ord.paymentStatus === 'paid'
+                            ? 'Verified'
+                            : ord.paymentStatus === 'failed'
+                              ? 'Rejected'
+                              : 'Pending'}
+                        </span>
+                      )}
+                    </div>
+                    {ord.transactionId && (
+                      <div className="font-mono text-[11px] text-slate-600">
+                        TrxID: {ord.transactionId}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <select
                       value={ord.orderStatus}
                       onChange={async (e) => {
@@ -751,7 +797,7 @@ export const AdminDashboardPage: React.FC = () => {
                         notify('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
                         await loadAll();
                       }}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white"
+                      className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white cursor-pointer"
                     >
                       <option value="pending">পেন্ডিং</option>
                       <option value="confirmed">নিশ্চিত</option>
@@ -760,10 +806,232 @@ export const AdminDashboardPage: React.FC = () => {
                       <option value="cancelled">বাতিল</option>
                     </select>
                   </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedOrder(ord);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#e8f5ee] text-[#0f7640] hover:bg-[#d5ecdf] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Details
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          {/* Order Details Popup Modal */}
+          {selectedOrder && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center p-4"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div
+                className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+                onClick={() => setSelectedOrder(null)}
+                aria-hidden="true"
+              />
+              <div className="relative z-10 w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                {/* Modal Header */}
+                <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      Order Details
+                      <span
+                        className={`px-2 py-0.5 rounded-full uppercase text-[10px] font-bold text-white ${
+                          selectedOrder.paymentMethod === 'bkash'
+                            ? 'bg-[#e2136e]'
+                            : selectedOrder.paymentMethod === 'nagad'
+                              ? 'bg-[#f15a24]'
+                              : selectedOrder.paymentMethod === 'rocket'
+                                ? 'bg-[#8c3494]'
+                                : 'bg-[#0f7640]'
+                        }`}
+                      >
+                        {selectedOrder.paymentMethod}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500 font-mono mt-0.5">
+                      {selectedOrder.id} · {formatTimestamp(selectedOrder.createdAt)}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setSelectedOrder(null)}
+                    aria-label="Close"
+                    className="w-8 h-8 rounded-lg hover:bg-slate-200/70 flex items-center justify-center text-slate-600 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Modal Body */}
+                <div className="p-6 space-y-5 overflow-y-auto text-sm">
+                  {/* Payment Verification Box */}
+                  <div
+                    className={`rounded-xl border p-4 space-y-3 ${
+                      selectedOrder.paymentMethod === 'bkash'
+                        ? 'bg-[#fdf2f7] border-[#f7c6db]'
+                        : selectedOrder.paymentMethod === 'nagad'
+                          ? 'bg-[#fff5f0] border-[#ffd4bf]'
+                          : selectedOrder.paymentMethod === 'rocket'
+                            ? 'bg-[#faf2fb] border-[#e6c2eb]'
+                            : 'bg-[#edf8f1] border-[#cce7d7]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900">
+                        Payment: <span className="uppercase">{selectedOrder.paymentMethod}</span>
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          selectedOrder.paymentStatus === 'paid'
+                            ? 'bg-[#0f7640] text-white'
+                            : selectedOrder.paymentStatus === 'failed'
+                              ? 'bg-red-600 text-white'
+                              : 'bg-amber-500 text-white'
+                        }`}
+                      >
+                        {selectedOrder.paymentStatus === 'paid'
+                          ? 'Payment Verified (Paid)'
+                          : selectedOrder.paymentStatus === 'failed'
+                            ? 'Payment Rejected'
+                            : selectedOrder.paymentStatus === 'pending_verification'
+                              ? 'Pending Verification'
+                              : 'Cash on Delivery'}
+                      </span>
+                    </div>
+
+                    {selectedOrder.senderNumber && (
+                      <div className="flex items-center justify-between text-xs bg-white/80 rounded-lg px-3 py-2 border border-white">
+                        <span className="text-slate-600">Sender Number:</span>
+                        <span className="font-bold font-mono text-slate-900">{selectedOrder.senderNumber}</span>
+                      </div>
+                    )}
+
+                    {selectedOrder.transactionId && (
+                      <div className="flex items-center justify-between gap-2 text-xs bg-white/80 rounded-lg px-3 py-2 border border-white">
+                        <span className="text-slate-600">Transaction ID (TrxID):</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold font-mono text-slate-900">{selectedOrder.transactionId}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (navigator.clipboard && selectedOrder.transactionId) {
+                                void navigator.clipboard.writeText(selectedOrder.transactionId);
+                                notify('TrxID copied!', 'success');
+                              }
+                            }}
+                            className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
+                            aria-label="Copy TrxID"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedOrder.paymentScreenshot && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-700">Payment Screenshot:</p>
+                        <a
+                          href={selectedOrder.paymentScreenshot}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block rounded-lg overflow-hidden border border-slate-200 bg-white hover:opacity-95"
+                        >
+                          <img
+                            src={selectedOrder.paymentScreenshot}
+                            alt="Payment Screenshot"
+                            className="w-full max-h-56 object-contain bg-slate-100"
+                          />
+                        </a>
+                      </div>
+                    )}
+
+                    {['bkash', 'nagad', 'rocket'].includes(selectedOrder.paymentMethod) && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {selectedOrder.paymentStatus !== 'paid' && (
+                          <button
+                            onClick={async () => {
+                              await adminUpdateOrderStatus(selectedOrder.id, 'confirmed', 'paid');
+                              setSelectedOrder({ ...selectedOrder, paymentStatus: 'paid', orderStatus: 'confirmed' });
+                              notify('পেমেন্ট যাচাই সম্পন্ন (Paid & Confirmed)!', 'success');
+                              await loadAll();
+                            }}
+                            className="flex-1 py-2 px-3 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-xs font-bold cursor-pointer"
+                          >
+                            ✓ Confirm Payment (Paid)
+                          </button>
+                        )}
+                        {selectedOrder.paymentStatus !== 'failed' && (
+                          <button
+                            onClick={async () => {
+                              await adminUpdateOrderStatus(selectedOrder.id, 'cancelled', 'failed');
+                              setSelectedOrder({ ...selectedOrder, paymentStatus: 'failed', orderStatus: 'cancelled' });
+                              notify('পেমেন্ট বাতিল করা হয়েছে।', 'info');
+                              await loadAll();
+                            }}
+                            className="py-2 px-3 rounded-lg border border-red-300 bg-white text-red-600 hover:bg-red-50 text-xs font-bold cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Customer Info */}
+                  <div className="rounded-xl border border-slate-200 p-4 space-y-1.5 text-xs">
+                    <h4 className="font-bold text-slate-900 text-sm mb-2">Customer & Delivery</h4>
+                    <p><span className="text-slate-500">Name:</span> <strong className="text-slate-900">{selectedOrder.customerName}</strong></p>
+                    <p><span className="text-slate-500">Phone:</span> <strong className="text-slate-900 font-mono">{selectedOrder.customerPhone}</strong></p>
+                    <p><span className="text-slate-500">Address:</span> <strong className="text-slate-900">{selectedOrder.shippingAddress}, {selectedOrder.city}</strong></p>
+                    {selectedOrder.notes && (
+                      <p><span className="text-slate-500">Notes:</span> <span className="text-slate-700">{selectedOrder.notes}</span></p>
+                    )}
+                  </div>
+
+                  {/* Items */}
+                  {selectedOrder.items && selectedOrder.items.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-2.5">
+                      <h4 className="font-bold text-slate-900 text-sm">Ordered Items ({selectedOrder.itemCount})</h4>
+                      {selectedOrder.items.map((it, idx) => (
+                        <div key={`${it.productId}-${idx}`} className="flex items-center justify-between gap-3 text-xs border-b border-slate-100 last:border-0 pb-2 last:pb-0">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 truncate">{it.title}</p>
+                            <p className="text-slate-500 tabular-nums">{it.quantity} × {formatBDT(it.price)}</p>
+                          </div>
+                          <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                            {formatBDT(it.price * it.quantity)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Totals */}
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal</span>
+                      <span className="tabular-nums font-medium">{formatBDT(selectedOrder.subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Delivery Fee</span>
+                      <span className="tabular-nums font-medium">{selectedOrder.deliveryFee === 0 ? 'Free' : formatBDT(selectedOrder.deliveryFee)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-200">
+                      <span>Total</span>
+                      <span className="tabular-nums text-[#0f7640]">{formatBDT(selectedOrder.total)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -4,11 +4,14 @@ import {
   Building2,
   Car,
   ChevronDown,
+  ChevronRight,
+  FileText,
   Home,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
+  Phone,
   PlayCircle,
   Plus,
   Search,
@@ -23,13 +26,13 @@ import { useApp } from '../contexts/AppContext';
 import { BrandLogo } from './BrandLogo';
 
 const NAV_LINKS = [
-  { label: 'Home', path: '/' },
-  { label: 'Cars', path: '/cars' },
-  { label: 'Bikes', path: '/bikes' },
-  { label: 'Properties', path: '/properties' },
-  { label: 'Accessories', path: '/accessories' },
-  { label: 'Videos', path: '/videos' },
-  { label: 'Contact', path: '/contact' },
+  { label: 'Home', path: '/', icon: Home },
+  { label: 'Cars', path: '/cars', icon: Car },
+  { label: 'Bikes', path: '/bikes', icon: Bike },
+  { label: 'Properties', path: '/properties', icon: Building2 },
+  { label: 'Accessories', path: '/accessories', icon: Package },
+  { label: 'Videos', path: '/videos', icon: PlayCircle },
+  { label: 'Contact', path: '/contact', icon: Phone },
 ];
 
 const MOBILE_BOTTOM_NAV = [
@@ -133,47 +136,52 @@ export const Header: React.FC = () => {
               </div>
             </div>
 
-            {/* Center Search Bar (Desktop) */}
+            {/* Center Search Bar (Tablet compact top row + Desktop) */}
             <form
               onSubmit={handleHeaderSearch}
-              className="hidden lg:flex flex-1 max-w-[300px] xl:max-w-[360px] items-center relative mx-2"
+              className="hidden md:flex flex-1 max-w-[260px] lg:max-w-[240px] xl:max-w-[300px] items-center relative mx-1 lg:mx-2"
               role="search"
             >
               <input
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search cars, bikes, properties..."
+                placeholder="Search cars, bikes..."
                 aria-label="Search cars, bikes, properties"
-                className="w-full pl-4 pr-10 py-2 rounded-full bg-slate-100 border border-slate-200/80 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0f7640]/30 transition-colors"
+                className="w-full pl-3.5 pr-9 py-1.5 lg:py-2 rounded-full bg-slate-100 border border-slate-200/80 text-xs lg:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0f7640]/30 transition-colors"
               />
               <button
                 type="submit"
                 aria-label="Search"
-                className="absolute right-2 p-1.5 rounded-full text-slate-500 hover:text-[#0f7640] hover:bg-slate-200/60 transition-colors cursor-pointer"
+                className="absolute right-1.5 p-1.5 rounded-full text-slate-500 hover:text-[#0f7640] hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
               </button>
             </form>
 
-            {/* Desktop Nav Links (English) */}
-            <nav className="hidden lg:flex items-center gap-4 xl:gap-5 shrink-0" aria-label="Main Navigation">
-              {NAV_LINKS.map((link) => (
-                <button
-                  key={link.path}
-                  onClick={() => navigate(link.path)}
-                  className={`relative py-1 text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    isActive(link.path)
-                      ? 'text-[#0f7640] font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {link.label}
-                  {isActive(link.path) && (
-                    <span className="absolute left-0 right-0 -bottom-[22px] h-0.5 bg-[#0f7640] rounded-full" />
-                  )}
-                </button>
-              ))}
+            {/* Desktop Nav Links (English with Icons) */}
+            <nav className="hidden lg:flex items-center gap-3 xl:gap-4 shrink-0" aria-label="Main Navigation">
+              {NAV_LINKS.map((link) => {
+                const Icon = link.icon;
+                const active = isActive(link.path);
+                return (
+                  <button
+                    key={link.path}
+                    onClick={() => navigate(link.path)}
+                    className={`relative py-1 inline-flex items-center gap-1 text-[13px] xl:text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      active
+                        ? 'text-[#0f7640] font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={active ? 2.4 : 1.9} />
+                    <span>{link.label}</span>
+                    {active && (
+                      <span className="absolute left-0 right-0 -bottom-[22px] h-0.5 bg-[#0f7640] rounded-full" />
+                    )}
+                  </button>
+                );
+              })}
             </nav>
 
             {/* Right: Cart, Account (desktop), + বিজ্ঞাপন দিন */}
@@ -282,8 +290,8 @@ export const Header: React.FC = () => {
             </div>
           </div>
 
-          {/* Mobile & Tablet Search Bar Row inside Header */}
-          <div className="lg:hidden pb-3 pt-0.5">
+          {/* Mobile Search Bar Row inside Header (hidden on tablet since tablet shows it on top row) */}
+          <div className="md:hidden pb-3 pt-0.5">
             <form onSubmit={handleHeaderSearch} className="relative flex items-center" role="search">
               <input
                 type="text"
@@ -306,29 +314,47 @@ export const Header: React.FC = () => {
 
         {/* Mobile Drawer Menu */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-1 shadow-lg max-h-[75vh] overflow-y-auto">
-            {NAV_LINKS.map((link) => (
-              <button
-                key={link.path}
-                onClick={() => {
-                  navigate(link.path);
-                  setMobileOpen(false);
-                }}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  isActive(link.path) ? 'bg-[#edf8f1] text-[#0f7640] font-semibold' : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {link.label}
-              </button>
-            ))}
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-1.5 shadow-lg max-h-[75vh] overflow-y-auto">
+            {NAV_LINKS.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(link.path);
+              return (
+                <button
+                  key={link.path}
+                  onClick={() => {
+                    navigate(link.path);
+                    setMobileOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#edf8f1] border-[#cce7d7] text-[#0f7640] font-semibold'
+                      : 'bg-slate-50/60 border-slate-200/70 text-slate-700 font-medium hover:bg-slate-100 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#0f7640]' : 'text-slate-500'}`} />
+                    {link.label}
+                  </span>
+                  <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#0f7640]' : 'text-slate-400'}`} />
+                </button>
+              );
+            })}
             <button
               onClick={() => {
                 navigate('/privacy');
                 setMobileOpen(false);
               }}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm transition-colors cursor-pointer ${
+                isActive('/privacy')
+                  ? 'bg-[#edf8f1] border-[#cce7d7] text-[#0f7640] font-semibold'
+                  : 'bg-slate-50/60 border-slate-200/70 text-slate-700 font-medium hover:bg-slate-100 hover:border-slate-300'
+              }`}
             >
-              Privacy Policy
+              <span className="flex items-center gap-3">
+                <FileText className={`w-4 h-4 shrink-0 ${isActive('/privacy') ? 'text-[#0f7640]' : 'text-slate-500'}`} />
+                Privacy Policy
+              </span>
+              <ChevronRight className={`w-4 h-4 shrink-0 ${isActive('/privacy') ? 'text-[#0f7640]' : 'text-slate-400'}`} />
             </button>
 
             <div className="border-t border-slate-100 pt-3 mt-2 space-y-2">
@@ -403,12 +429,12 @@ export const Header: React.FC = () => {
         )}
       </header>
 
-      {/* Fixed Bottom Navigation Bar (Mobile & Tablet — YouTube App Style) */}
+      {/* Fixed Bottom Navigation Bar (Mobile light, Tablet sleek dark full-width) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(15,23,42,0.06)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white md:bg-[#111827] border-t border-slate-200 md:border-slate-800 shadow-[0_-2px_10px_rgba(15,23,42,0.08)]"
       >
-        <div className="grid grid-cols-6 h-[62px] max-w-xl mx-auto px-1">
+        <div className="grid grid-cols-6 h-[58px] md:h-[60px] w-full px-1 md:px-4">
           {MOBILE_BOTTOM_NAV.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
@@ -420,15 +446,17 @@ export const Header: React.FC = () => {
                   setMobileOpen(false);
                 }}
                 className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#0f7640]' : 'text-slate-500 hover:text-slate-900'
+                  active
+                    ? 'text-[#0f7640] md:text-[#4ade80]'
+                    : 'text-slate-500 hover:text-slate-900 md:text-slate-300 md:hover:text-white'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
                 {active && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-[#0f7640]" />
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 md:w-12 h-0.5 rounded-full bg-[#0f7640] md:bg-[#4ade80]" />
                 )}
-                <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2.4 : 1.9} />
-                <span className={`text-[10px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
+                <Icon className="w-[18px] h-[18px] md:w-[20px] md:h-[20px]" strokeWidth={active ? 2.4 : 1.9} />
+                <span className={`text-[10px] md:text-[11px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
                   {item.label}
                 </span>
               </button>

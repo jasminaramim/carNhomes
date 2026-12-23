@@ -6,7 +6,7 @@ export type MarketplaceSection = 'cars' | 'bikes' | 'properties' | 'accessories'
 export type ListingCategory = 'cars' | 'bikes' | 'properties';
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'sold';
 export type PaymentMethod = 'cod' | 'bkash' | 'nagad' | 'rocket' | 'card';
-export type PaymentStatus = 'awaiting_cod' | 'pending_gateway' | 'paid' | 'failed';
+export type PaymentStatus = 'awaiting_cod' | 'pending_gateway' | 'pending_verification' | 'paid' | 'failed';
 export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
 export interface UserPrivate {
@@ -135,6 +135,9 @@ export interface OrderRecord {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  senderNumber?: string;
+  transactionId?: string;
+  paymentScreenshot?: string;
   itemCount: number;
   subtotal: number;
   deliveryFee: number;

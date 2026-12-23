@@ -960,6 +960,9 @@ export async function createOrderWithItems(input: {
   shippingAddress: string;
   city: string;
   paymentMethod: PaymentMethod;
+  senderNumber?: string;
+  transactionId?: string;
+  paymentScreenshot?: string;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -975,6 +978,9 @@ export async function createOrderWithItems(input: {
         shippingAddress: input.shippingAddress,
         city: input.city,
         paymentMethod: input.paymentMethod,
+        senderNumber: input.senderNumber,
+        transactionId: input.transactionId,
+        paymentScreenshot: input.paymentScreenshot,
         notes: input.notes,
         items: input.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       }),
@@ -1084,11 +1090,15 @@ export async function cancelOwnOrder(orderId: string): Promise<void> {
   }
 }
 
-export async function adminUpdateOrderStatus(orderId: string, orderStatus: OrderStatus): Promise<void> {
+export async function adminUpdateOrderStatus(
+  orderId: string,
+  orderStatus: OrderStatus,
+  paymentStatus?: string
+): Promise<void> {
   if (await isMongoActive()) {
     await apiFetch(`/api/orders/${encodeURIComponent(orderId)}`, {
       method: 'PUT',
-      body: JSON.stringify({ orderStatus }),
+      body: JSON.stringify(paymentStatus ? { orderStatus, paymentStatus } : { orderStatus }),
     });
     return;
   }

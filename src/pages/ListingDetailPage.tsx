@@ -349,21 +349,22 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
             </div>
 
             {/* Action Buttons Row */}
-            <div className="mt-5 flex items-center gap-2">
+            <div className="mt-5 flex items-center gap-1.5 sm:gap-2 min-w-0">
               {!isSold ? (
                 <a
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                  className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-2.5 sm:px-4 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" />
-                  Contact Seller
+                  <span className="hidden sm:inline">Contact Seller</span>
+                  <span className="sm:hidden">Contact</span>
                 </a>
               ) : (
                 <button
                   disabled
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-slate-200 text-slate-500 text-sm font-semibold cursor-not-allowed whitespace-nowrap"
+                  className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-slate-200 text-slate-500 text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap"
                 >
                   Sold Out
                 </button>
@@ -372,7 +373,7 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
               {!isSold && telUrl && (
                 <a
                   href={telUrl}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg border border-[#e58524] text-[#e58524] hover:bg-amber-50 text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1 py-2.5 px-2.5 sm:px-4 rounded-lg border border-[#e58524] text-[#e58524] hover:bg-amber-50 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                 >
                   <Phone className="w-4 h-4 shrink-0" />
                   Call
@@ -382,7 +383,7 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
               <button
                 onClick={() => void toggleWishlistListing(listing)}
                 aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-                className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   saved
                     ? 'border-red-200 bg-red-50 text-red-500'
                     : 'border-slate-200 text-slate-600 hover:border-[#0f7640]/40 hover:bg-[#e8f5ee] hover:text-[#0f7640]'
@@ -394,7 +395,7 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
               <button
                 onClick={handleShare}
                 aria-label="Share listing"
-                className="w-10 h-10 rounded-lg border border-slate-200 text-slate-600 hover:border-[#0f7640]/40 hover:bg-[#e8f5ee] hover:text-[#0f7640] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-600 hover:border-[#0f7640]/40 hover:bg-[#e8f5ee] hover:text-[#0f7640] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Share2 className="w-4 h-4" />
               </button>
@@ -525,6 +526,15 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
             {related.map((item) => (
               <ListingCard key={item.id} listing={item} />
             ))}
+          </div>
+          <div className="mt-7 flex justify-center">
+            <button
+              onClick={() => navigate(`/${listing.category}`)}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              View All {catName}
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </section>
       )}

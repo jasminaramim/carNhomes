@@ -86,7 +86,7 @@ export const AccessoryCard: React.FC<AccessoryCardProps> = ({ product }) => {
             className="inline-flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1.5 sm:px-2.5 rounded-lg border border-[#0c2317] text-[#0c2317] text-[11px] sm:text-xs font-semibold hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
           >
             <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-            কার্ট
+            Cart
           </button>
           <button
             onClick={(e) => {
@@ -96,7 +96,7 @@ export const AccessoryCard: React.FC<AccessoryCardProps> = ({ product }) => {
             disabled={product.stock <= 0}
             className="inline-flex items-center justify-center py-1.5 sm:py-2 px-1.5 sm:px-2.5 rounded-lg bg-[#0f7640] text-white text-[11px] sm:text-xs font-semibold hover:bg-[#0c5e33] disabled:bg-slate-200 disabled:text-slate-500 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
           >
-            {product.stock > 0 ? 'কিনুন' : 'স্টক নেই'}
+            {product.stock > 0 ? 'Buy Now' : 'Out of Stock'}
           </button>
         </div>
       </div>

@@ -158,12 +158,12 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
             </p>
           </div>
 
-          <div className="shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-1 sm:gap-1.5">
-            <div className="inline-block px-2 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#0f7640] text-white text-[10.5px] sm:text-[13px] font-bold tabular-nums whitespace-nowrap shadow-xs">
+          <div className="shrink-0 flex flex-nowrap sm:flex-col items-center sm:items-end gap-1 sm:gap-1.5 min-w-0">
+            <div className="inline-block px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#0f7640] text-white text-[10px] sm:text-[13px] font-bold tabular-nums whitespace-nowrap shadow-xs">
               {formatBDT(listing.price)}
             </div>
-            <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#e8f5ee] text-[#0f7640] text-[9.5px] sm:text-[11px] font-semibold whitespace-nowrap">
-              <Tag className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+            <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-[#e8f5ee] text-[#0f7640] text-[9px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0">
+              <Tag className="hidden sm:inline w-3 h-3 shrink-0" />
               {isSold ? 'Sold' : listing.negotiable ? 'Negotiable' : 'Fixed'}
             </span>
           </div>

@@ -19,6 +19,7 @@ import {
   deleteListing,
   fetchMyInquiries,
   fetchSellerListings,
+  saveAccessory,
   toggleSellerListingSold,
   updateInquiryStatus,
   updateSellerListing,
@@ -71,8 +72,11 @@ export const SellerDashboardPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Listing form fields
-  const [category, setCategory] = useState<ListingCategory>('cars');
+  const [category, setCategory] = useState<ListingCategory | 'accessories'>('cars');
   const [subCategory, setSubCategory] = useState('');
+  const [accSku, setAccSku] = useState('');
+  const [accStock, setAccStock] = useState('10');
+  const [accComparePrice, setAccComparePrice] = useState('');
   const [title, setTitle] = useState('');
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
@@ -203,6 +207,52 @@ export const SellerDashboardPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
+    if (category === 'accessories') {
+      const numPrice = Number(price);
+      const numStock = Math.max(0, parseInt(accStock || '1', 10) || 1);
+      if (!title.trim() || title.trim().length < 3) {
+        notify('পণ্যের নাম কমপক্ষে ৩ অক্ষরের হতে হবে।', 'error');
+        return;
+      }
+      if (!description.trim() || description.trim().length < 5) {
+        notify('বিস্তারিত বিবরণ লিখুন (কমপক্ষে ৫ অক্ষর)।', 'error');
+        return;
+      }
+      if (!Number.isFinite(numPrice) || numPrice <= 0) {
+        notify('সঠিক দাম লিখুন।', 'error');
+        return;
+      }
+      setSubmitting(true);
+      try {
+        await saveAccessory({
+          sku: (accSku.trim() || `ACC-${Date.now().toString().slice(-6)}`).toUpperCase(),
+          title: title.trim(),
+          category: subCategory.trim() || 'Car Accessories',
+          brand: brand.trim() || undefined,
+          price: numPrice,
+          compareAtPrice: accComparePrice ? Number(accComparePrice) : undefined,
+          stock: numStock,
+          description: description.trim(),
+          images: imageUrls.length > 0 ? imageUrls : [STUDIO_IMAGES.accessoryHelmetKit],
+          featured: false,
+          active: false,
+        });
+        notify('এক্সেসরিজ জমা হয়েছে! অ্যাডমিন অনুমোদন দিলে স্টোরে লাইভ হবে।', 'success');
+        setFormOpen(false);
+        resetForm();
+        setAccSku('');
+        setAccStock('10');
+        setAccComparePrice('');
+        await loadData();
+      } catch (err) {
+        notify(parseFirestoreError(err), 'error');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const parsed = listingSchema.safeParse({
       category,
       subCategory,
@@ -545,12 +595,13 @@ export const SellerDashboardPage: React.FC = () => {
                   <label className="block text-xs font-medium text-slate-700 mb-1">ক্যাটাগরি *</label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as ListingCategory)}
+                    onChange={(e) => setCategory(e.target.value as ListingCategory | 'accessories')}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
                   >
                     <option value="cars">গাড়ি</option>
                     <option value="bikes">বাইক</option>
                     <option value="properties">প্রপার্টি</option>
+                    <option value="accessories">এক্সেসরিজ</option>
                   </select>
                 </div>
                 <div>
@@ -559,7 +610,13 @@ export const SellerDashboardPage: React.FC = () => {
                     type="text"
                     value={subCategory}
                     onChange={(e) => setSubCategory(e.target.value)}
-                    placeholder={category === 'properties' ? 'অ্যাপার্টমেন্ট / বাড়ি / জমি' : 'SUV & 4x4 / Sedan & Hybrid / Sport'}
+                    placeholder={
+                      category === 'accessories'
+                        ? 'Helmets / Car Care / Bike Gear'
+                        : category === 'properties'
+                          ? 'অ্যাপার্টমেন্ট / বাড়ি / জমি'
+                          : 'SUV & 4x4 / Sedan & Hybrid / Sport'
+                    }
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                   />
                 </div>
@@ -629,7 +686,14 @@ export const SellerDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {category !== 'properties' ? (
+              {category === 'accessories' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[#edf8f1]/60 border border-[#cce7d7]">
+                  <input type="text" placeholder="ব্র্যান্ড" value={brand} onChange={(e) => setBrand(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" />
+                  <input type="text" placeholder="SKU (ঐচ্ছিক)" value={accSku} onChange={(e) => setAccSku(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono" />
+                  <input type="number" min={0} placeholder="স্টক সংখ্যা *" value={accStock} onChange={(e) => setAccStock(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm tabular-nums" />
+                  <input type="number" min={0} placeholder="আগের দাম (ঐচ্ছিক)" value={accComparePrice} onChange={(e) => setAccComparePrice(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm tabular-nums" />
+                </div>
+              ) : category !== 'properties' ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <input type="text" placeholder="ব্র্যান্ড" value={brand} onChange={(e) => setBrand(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
                   <input type="text" placeholder="মডেল" value={model} onChange={(e) => setModel(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />

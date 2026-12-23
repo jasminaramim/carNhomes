@@ -56,9 +56,9 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-[#0d241b] text-slate-200 mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
         {/* Column 1: Logo, tagline, social icons */}
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <button
             onClick={() => navigate('/')}
             className="mb-5 cursor-pointer block"
@@ -138,7 +138,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Column 4: Contact Us */}
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <SectionHeading title="Contact Us" />
           <ul className="space-y-3.5 text-sm text-slate-300">
             <li className="flex items-start gap-2.5">

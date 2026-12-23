@@ -169,6 +169,9 @@ const orderInputSchema = z.object({
   shippingAddress: z.string().trim().min(5).max(240),
   city: z.string().trim().min(2).max(64),
   paymentMethod: z.enum(['cod', 'bkash', 'nagad', 'rocket', 'card']),
+  senderNumber: z.string().trim().max(24).optional(),
+  transactionId: z.string().trim().max(80).optional(),
+  paymentScreenshot: z.string().trim().max(500).optional(),
   notes: z.string().max(400).optional(),
   items: z
     .array(
@@ -713,7 +716,7 @@ app.get('/api/accessories/:id', async (req, res) => {
   res.json(cleanDoc(doc));
 });
 
-app.post('/api/accessories', requireAdmin, async (req, res) => {
+app.post('/api/accessories', requireAuth, async (req: AuthRequest, res) => {
   const db = ensureMongo(res);
   if (!db) return;
   const parsed = accessoryInputSchema.safeParse(req.body);
@@ -723,9 +726,14 @@ app.post('/api/accessories', requireAdmin, async (req, res) => {
   }
   const now = new Date();
   const id = genId('acc');
+  const isAdmin = Boolean(req.authUser?.isAdmin);
   const doc = {
     id,
+    ownerId: req.authUser!.uid,
+    sellerName: req.authUser?.name || 'Seller',
     ...parsed.data,
+    active: isAdmin ? parsed.data.active : false,
+    approvalStatus: isAdmin ? 'approved' : 'pending',
     images: sanitizeImageList(parsed.data.images, 6),
     rating: parsed.data.rating ?? 4.7,
     createdAt: now,
@@ -775,8 +783,13 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid order details.' });
     return;
   }
-  if (parsed.data.paymentMethod !== 'cod') {
-    res.status(400).json({ error: 'Online gateway is not yet configured. Please use Cash on Delivery.' });
+  const isManualWallet = ['bkash', 'nagad', 'rocket'].includes(parsed.data.paymentMethod);
+  if (parsed.data.paymentMethod === 'card') {
+    res.status(400).json({ error: 'Card payment gateway is not yet configured. Please use Cash on Delivery, bKash, Nagad, or Rocket.' });
+    return;
+  }
+  if (isManualWallet && (!parsed.data.transactionId || parsed.data.transactionId.trim().length < 4)) {
+    res.status(400).json({ error: `Please provide a valid ${parsed.data.paymentMethod.toUpperCase()} Transaction ID (TrxID).` });
     return;
   }
 
@@ -808,6 +821,10 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
   const now = new Date();
   const id = genId('ord');
 
+  const safeScreenshot = parsed.data.paymentScreenshot
+    ? sanitizeImageList([parsed.data.paymentScreenshot], 1)[0] || ''
+    : '';
+
   const orderDoc = {
     id,
     userId: req.authUser!.uid,
@@ -816,7 +833,10 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
     shippingAddress: parsed.data.shippingAddress,
     city: parsed.data.city,
     paymentMethod: parsed.data.paymentMethod,
-    paymentStatus: 'awaiting_cod',
+    paymentStatus: isManualWallet ? 'pending_verification' : 'awaiting_cod',
+    senderNumber: isManualWallet ? (parsed.data.senderNumber || '').trim().slice(0, 24) : '',
+    transactionId: isManualWallet ? (parsed.data.transactionId || '').trim().slice(0, 80) : '',
+    paymentScreenshot: isManualWallet ? safeScreenshot : '',
     orderStatus: 'pending',
     itemCount,
     subtotal,
@@ -840,15 +860,34 @@ app.put('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
     res.status(404).json({ error: 'Order not found.' });
     return;
   }
-  const nextStatus = String((req.body as Record<string, unknown>).orderStatus || '');
+  const body = req.body as Record<string, unknown>;
+  const nextStatus = body.orderStatus !== undefined ? String(body.orderStatus) : '';
+  const nextPaymentStatus = body.paymentStatus !== undefined ? String(body.paymentStatus) : '';
   const validStatuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
-  if (!validStatuses.includes(nextStatus)) {
-    res.status(400).json({ error: 'Invalid order status.' });
+  const validPaymentStatuses = ['awaiting_cod', 'pending_gateway', 'pending_verification', 'paid', 'failed'];
+
+  if (req.authUser?.isAdmin) {
+    const updates: Record<string, unknown> = { updatedAt: new Date() };
+    if (nextStatus) {
+      if (!validStatuses.includes(nextStatus)) {
+        res.status(400).json({ error: 'Invalid order status.' });
+        return;
+      }
+      updates.orderStatus = nextStatus;
+    }
+    if (nextPaymentStatus) {
+      if (!validPaymentStatuses.includes(nextPaymentStatus)) {
+        res.status(400).json({ error: 'Invalid payment status.' });
+        return;
+      }
+      updates.paymentStatus = nextPaymentStatus;
+    }
+    await db.collection('orders').updateOne({ id }, { $set: updates });
+    res.json({ updated: true });
     return;
   }
-  if (req.authUser?.isAdmin) {
-    await db.collection('orders').updateOne({ id }, { $set: { orderStatus: nextStatus, updatedAt: new Date() } });
-    res.json({ updated: true });
+  if (!validStatuses.includes(nextStatus)) {
+    res.status(400).json({ error: 'Invalid order status.' });
     return;
   }
   if (existing.userId === req.authUser?.uid && existing.orderStatus === 'pending' && nextStatus === 'cancelled') {

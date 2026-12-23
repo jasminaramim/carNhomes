@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Plus, Search, ShoppingBag } from 'lucide-react';
 import { fetchAccessories } from '../lib/firestoreApi';
 import { AccessoryItem } from '../types/marketplace';
 import { AccessoryCard } from '../components/AccessoryCard';
@@ -7,7 +7,7 @@ import { useApp } from '../contexts/AppContext';
 import { parseFirestoreError } from '../lib/validation';
 
 export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
-  const { notify, cartCount, setCartOpen } = useApp();
+  const { notify, cartCount, setCartOpen, navigate } = useApp();
   const [products, setProducts] = useState<AccessoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState(initialQuery);
@@ -161,10 +161,89 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-          {filtered.map((product) => (
-            <AccessoryCard key={product.id} product={product} />
-          ))}
+        <div className="space-y-14">
+          {/* First: All Accessories Grid */}
+          <section>
+            <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                  {selectedCategory === 'সব' ? 'All Accessories' : selectedCategory}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                  Showing {filtered.length} products
+                </p>
+              </div>
+              {selectedCategory !== 'সব' && (
+                <button
+                  onClick={() => setSelectedCategory('সব')}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                >
+                  View All
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+              {filtered.map((product) => (
+                <AccessoryCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+
+          {/* Below: Structured Accessory Sections (when viewing All) */}
+          {selectedCategory === 'সব' &&
+            [
+              {
+                key: 'car-accessories',
+                title: 'Car Accessories',
+                subtitle: 'Dash cams, car care kits, detailing, mats & interior essentials',
+                items: filtered.filter((p) => /car|dash|perfume|vacuum|mat|seat|detailing|wash|microfiber|care|foam|polish/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+              },
+              {
+                key: 'bike-accessories',
+                title: 'Bike Accessories',
+                subtitle: 'Helmets, riding gloves, jackets, locks & bike care gear',
+                items: filtered.filter((p) => /bike|helmet|glove|jacket|riding|chain|lock|guard|rider/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+              },
+              {
+                key: 'property-accessories',
+                title: 'Property Accessories',
+                subtitle: 'Smart locks, CCTV cameras, home security, solar & utility items',
+                items: filtered.filter((p) => /property|home|cctv|smart|door|solar|led|security|intercom|house|flat/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+              },
+            ].map((sec) => (
+              <section key={sec.key} className="pt-8 border-t border-slate-200/80">
+                <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{sec.title}</h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{sec.subtitle}</p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-[#e8f5ee] text-[#0f7640] text-xs font-semibold border border-[#cce7d7] tabular-nums whitespace-nowrap">
+                    {sec.items.length} Products
+                  </span>
+                </div>
+                {sec.items.length === 0 ? (
+                  <div className="bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p className="text-sm text-slate-500">
+                      No products in <strong>{sec.title}</strong> yet. Add your first accessory!
+                    </p>
+                    <button
+                      onClick={() => navigate('/seller')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Accessory
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                    {sec.items.slice(0, 6).map((product) => (
+                      <AccessoryCard key={`${sec.key}-${product.id}`} product={product} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            ))}
         </div>
       )}
     </div>
