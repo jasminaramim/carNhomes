@@ -28,11 +28,13 @@ import {
   adminUpdateReview,
   adminUpdateUser,
   checkDbStatus,
+  createVideoUploadSession,
   DbStatusInfo,
   deleteAccessory,
   deleteCategory,
   deleteListing,
   deleteVideo,
+  disconnectYouTubeChannel,
   fetchAccessories,
   updateSellerAccessory,
   fetchAllInquiriesAdmin,
@@ -41,8 +43,11 @@ import {
   fetchAllPublicProfiles,
   fetchAllUsersAdmin,
   fetchCategories,
+  fetchMediaStatus,
   fetchPublishedReviews,
   fetchVideos,
+  getYouTubeConnectUrl,
+  MediaStatusInfo,
   reconnectMongoAdmin,
   saveAccessory,
   saveCategory,
@@ -136,6 +141,13 @@ export const AdminDashboardPage: React.FC = () => {
   const [vidViews, setVidViews] = useState('');
   const [vidHighlights, setVidHighlights] = useState('');
   const [vidFeatured, setVidFeatured] = useState(true);
+  const [vidPrivacy, setVidPrivacy] = useState<'unlisted' | 'public' | 'private'>('unlisted');
+  const [mediaStatus, setMediaStatus] = useState<MediaStatusInfo | null>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoUploadPct, setVideoUploadPct] = useState(0);
+  const [ytBusy, setYtBusy] = useState(false);
+  const [videoToDelete, setVideoToDelete] = useState<VideoRecord | null>(null);
+  const [deletingVideo, setDeletingVideo] = useState(false);
 
   // Accessory Form
   const [accTitle, setAccTitle] = useState('');
@@ -217,6 +229,9 @@ export const AdminDashboardPage: React.FC = () => {
       setReviews(rev);
       setVideos(vid);
       setInquiries(inq);
+      fetchMediaStatus()
+        .then((ms) => setMediaStatus(ms))
+        .catch(() => setMediaStatus(null));
     } catch (err) {
       notify(parseFirestoreError(err), 'error');
     } finally {
@@ -244,7 +259,7 @@ export const AdminDashboardPage: React.FC = () => {
   }, [settings]);
 
   if (!user || !isAdmin) {
-    return (
+  return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <div className="w-12 h-12 mx-auto rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
           <ShieldAlert className="w-6 h-6" />
@@ -440,6 +455,148 @@ export const AdminDashboardPage: React.FC = () => {
     { id: 'settings', label: 'সেটিংস', icon: Settings },
   ];
 
+  const handleConnectYouTube = async () => {
+    setYtBusy(true);
+    try {
+      const { authUrl } = await getYouTubeConnectUrl();
+      window.location.href = authUrl;
+    } catch (err) {
+      notify(parseFirestoreError(err), 'error');
+    } finally {
+      setYtBusy(false);
+    }
+  };
+
+  const handleDisconnectYouTube = async () => {
+    setYtBusy(true);
+    try {
+      await disconnectYouTubeChannel();
+      notify('YouTube চ্যানেল ডিসকানেক্ট করা হয়েছে।', 'info');
+      const ms = await fetchMediaStatus().catch(() => null);
+      setMediaStatus(ms);
+    } catch (err) {
+      notify(parseFirestoreError(err), 'error');
+    } finally {
+      setYtBusy(false);
+    }
+  };
+
+  const handleDirectVideoUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const allowed = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska'];
+    if (!allowed.includes(file.type)) {
+      notify('শুধুমাত্র MP4, WebM, MOV বা MKV ভিডিও আপলোড করা যাবে।', 'error');
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      notify('ভিডিওর সাইজ সর্বোচ্চ ৫০০ MB হতে পারবে।', 'error');
+      return;
+    }
+    let effectiveTitle = vidTitle.trim();
+    if (effectiveTitle.length < 3) {
+      effectiveTitle = file.name
+        .replace(/\.[^.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 100);
+      if (effectiveTitle.length < 3) {
+        effectiveTitle = 'CarNhomes Video';
+      }
+      setVidTitle(effectiveTitle);
+    }
+
+    setUploadingVideo(true);
+    setVideoUploadPct(5);
+    try {
+      const session = await createVideoUploadSession({
+        title: effectiveTitle,
+        description: vidSummary.trim() || undefined,
+        filename: file.name,
+        mimeType: file.type,
+        fileSize: file.size,
+        privacyStatus: vidPrivacy,
+      });
+
+      const uploadedUrl = await new Promise<string>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(session.method, session.uploadUrl, true);
+        Object.entries(session.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            setVideoUploadPct(Math.max(5, Math.min(99, Math.round((ev.loaded / ev.total) * 100))));
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (session.provider === 'youtube') {
+              try {
+                const parsed = JSON.parse(xhr.responseText || '{}') as { id?: string };
+                if (parsed.id) {
+                  resolve(`https://www.youtube.com/watch?v=${parsed.id}`);
+                  return;
+                }
+              } catch {
+                // fallback below
+              }
+              resolve('');
+            } else {
+              resolve(session.publicUrl || '');
+            }
+          } else {
+            reject(new Error(`Upload failed (${xhr.status}).`));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network error during video upload.'));
+        xhr.send(file);
+      });
+
+      if (uploadedUrl) {
+        setVidUrl(uploadedUrl);
+        // Auto-set YouTube thumbnail when uploading to YouTube
+        let thumbUrl = vidThumb;
+        const ytMatch = uploadedUrl.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+        if (ytMatch?.[1]) {
+          thumbUrl = `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+          setVidThumb(thumbUrl);
+        }
+
+        // Auto-save to MongoDB so it shows immediately on the website!
+        if (!editingVideoId) {
+          const savedId = await saveVideo({
+            category: vidCategory,
+            title: effectiveTitle,
+            summary: vidSummary.trim() || `${effectiveTitle} — Uploaded via CarNhomes Admin Dashboard.`,
+            videoUrl: uploadedUrl,
+            thumbnail: thumbUrl || STUDIO_IMAGES.carSuvRed,
+            duration: vidDuration,
+            viewsLabel: vidViews,
+            highlights: vidHighlights
+              .split('\n')
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .slice(0, 6),
+            featured: vidFeatured,
+            active: true,
+          });
+          setEditingVideoId(savedId);
+          await loadAll();
+        }
+      }
+      setVideoUploadPct(100);
+      notify(
+        session.provider === 'youtube'
+          ? 'ভিডিও YouTube-এ আপলোড হয়ে ওয়েবসাইটে লাইভ যুক্ত হয়েছে!'
+          : 'ভিডিও AWS S3-তে আপলোড হয়ে ওয়েবসাইটে লাইভ যুক্ত হয়েছে!',
+        'success'
+      );
+    } catch (err) {
+      notify(parseFirestoreError(err), 'error');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       {/* Modern Dark Forest Admin Header Banner — Full Image Visible (Top on Mobile, Right on Desktop) */}
@@ -522,7 +679,7 @@ export const AdminDashboardPage: React.FC = () => {
           { label: 'মোট এক্সেসরিজ', value: accessories.length, icon: Package, tone: 'bg-purple-50 text-purple-600', active: tab === 'accessories', onClick: () => setTab('accessories') },
         ].map((kpi) => {
           const Icon = kpi.icon;
-          return (
+  return (
             <button
               key={kpi.label}
               type="button"
@@ -569,7 +726,7 @@ export const AdminDashboardPage: React.FC = () => {
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
-          return (
+  return (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
@@ -926,7 +1083,7 @@ export const AdminDashboardPage: React.FC = () => {
                         : ord.orderStatus === 'cancelled'
                           ? 'bg-red-50 border-red-200 text-red-700'
                           : 'bg-amber-50 border-amber-200 text-amber-800';
-                return (
+  return (
                   <div
                     key={ord.id}
                     onClick={() => setSelectedOrder(ord)}
@@ -1238,7 +1395,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {tab === 'users' && (() => {
         const filteredUsers = userFilter === 'all' ? users : users.filter((u) => u.role === userFilter);
-        return (
+  return (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -1285,7 +1442,7 @@ export const AdminDashboardPage: React.FC = () => {
                   ) : (
                     filteredUsers.map((u) => {
                       const isVerified = Boolean(pubProfiles[u.uid]?.verifiedSeller);
-                      return (
+  return (
                         <tr key={u.uid}>
                           <td className="px-4 py-3">
                             <p className="font-medium text-slate-900">{u.displayName}</p>
@@ -1576,6 +1733,57 @@ export const AdminDashboardPage: React.FC = () => {
 
       {tab === 'videos' && (
         <div className="space-y-6">
+          {/* Media Storage & YouTube Channel Connection Card */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+            <div className="space-y-1.5 min-w-0">
+              <h3 className="text-sm font-bold text-slate-900">মিডিয়া স্টোরেজ ও YouTube চ্যানেল কানেকশন</h3>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  Image: {mediaStatus?.image.activeProvider?.toUpperCase() || 'MONGO'}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                  Video: {mediaStatus?.video.activeProvider?.toUpperCase() || 'YOUTUBE'}
+                </span>
+                {mediaStatus?.video.providers.youtube.connected ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e8f5ee] text-[#0f7640] border border-[#b7e2c7]">
+                    <Check className="w-3 h-3" />
+                    Connected: {mediaStatus.video.providers.youtube.channelTitle}
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                    YouTube কানেক্ট করা নেই
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500">
+                <code>server/.env</code>-এ <code>IMAGE_STORAGE_PROVIDER</code> (imgbb/s3/mongo) এবং <code>VIDEO_STORAGE_PROVIDER</code> (youtube/s3) বদলালেই সিস্টেম অটোমেটিক পরিবর্তিত হবে।
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {mediaStatus?.video.providers.youtube.connected ? (
+                <button
+                  type="button"
+                  disabled={ytBusy}
+                  onClick={() => void handleDisconnectYouTube()}
+                  className="px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                >
+                  Disconnect YouTube
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={ytBusy}
+                  onClick={() => void handleConnectYouTube()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                >
+                  <Video className="w-3.5 h-3.5" />
+                  {ytBusy ? 'সংযোগ হচ্ছে...' : 'Connect YouTube Channel'}
+                </button>
+              )}
+            </div>
+          </div>
+
           <form onSubmit={handleSaveVideo} className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-slate-900">
@@ -1610,45 +1818,54 @@ export const AdminDashboardPage: React.FC = () => {
                 <option value="accessories">এক্সেসরিজ গাইড</option>
               </select>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <input
-                placeholder="YouTube ভিডিও URL (ঐচ্ছিক)"
+                placeholder="YouTube ভিডিও URL (সরাসরি আপলোড করলে অটো বসবে)"
                 value={vidUrl}
                 onChange={(e) => setVidUrl(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-sm md:col-span-2"
+                className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
+              <select
+                value={vidPrivacy}
+                onChange={(e) => setVidPrivacy(e.target.value as 'unlisted' | 'public' | 'private')}
+                className="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                title="YouTube Privacy"
+              >
+                <option value="unlisted">Unlisted</option>
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingVideo ? `${videoUploadPct}%` : 'Upload Video'}
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
+                  className="hidden"
+                  disabled={uploadingVideo}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    void handleDirectVideoUpload(f);
+                  }}
+                />
+              </label>
+            </div>
+            {uploadingVideo && (
+              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-[#0f7640] h-full transition-all duration-300"
+                  style={{ width: `${videoUploadPct}%` }}
+                />
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 placeholder="সময়কাল (যেমন: ০৮:৪৫)"
                 value={vidDuration}
                 onChange={(e) => setVidDuration(e.target.value)}
                 className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="md:col-span-2 flex flex-wrap items-center gap-2">
-                <input
-                  required
-                  placeholder="থাম্বনেইল ছবির URL *"
-                  value={vidThumb}
-                  onChange={(e) => setVidThumb(e.target.value)}
-                  className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0f7640] text-[#0f7640] hover:bg-[#edf8f1] text-xs font-semibold cursor-pointer whitespace-nowrap">
-                  <Upload className="w-3.5 h-3.5" />
-                  {uploadingField === 'video' ? 'আপলোড...' : 'আপলোড'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    disabled={uploadingField === 'video'}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      void handleLocalUpload(f, 'video', setVidThumb);
-                    }}
-                  />
-                </label>
-              </div>
               <input
                 placeholder="ভিউ সংখ্যা (যেমন: ১২.৪ হাজার)"
                 value={vidViews}
@@ -1774,11 +1991,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await deleteVideo(vid.id);
-                        notify('ভিডিও মুছে ফেলা হয়েছে।', 'info');
-                        await loadAll();
-                      }}
+                      onClick={() => setVideoToDelete(vid)}
                       className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer shrink-0"
                       aria-label="মুছুন"
                     >
@@ -1789,6 +2002,102 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
+
+          {/* Delete Video Confirmation Modal (Website only vs Website + YouTube) */}
+          {videoToDelete && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+              <div
+                className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+                onClick={() => !deletingVideo && setVideoToDelete(null)}
+                aria-hidden="true"
+              />
+              <div className="relative z-10 w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">ভিডিও মুছে ফেলবেন?</h3>
+                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{videoToDelete.title}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deletingVideo}
+                    onClick={() => setVideoToDelete(null)}
+                    className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {videoToDelete.videoUrl && /youtu\.?be/.test(videoToDelete.videoUrl)
+                    ? 'আপনি কি শুধু ওয়েবসাইট থেকে মুছবেন, নাকি আপনার YouTube চ্যানেল থেকেও স্থায়ীভাবে মুছে ফেলতে চান?'
+                    : 'এই ভিডিওটি আপনার ওয়েবসাইট থেকে মুছে ফেলা হবে।'}
+                </p>
+
+                <div className="flex flex-col gap-2 pt-1">
+                  {videoToDelete.videoUrl && /youtu\.?be/.test(videoToDelete.videoUrl) && (
+                    <button
+                      type="button"
+                      disabled={deletingVideo}
+                      onClick={async () => {
+                        setDeletingVideo(true);
+                        try {
+                          const res = await deleteVideo(videoToDelete.id, true);
+                          if (res.youtubeDeleted) {
+                            notify('ভিডিও ওয়েবসাইট ও YouTube চ্যানেল দুজায়গা থেকেই মুছে ফেলা হয়েছে!', 'success');
+                          } else {
+                            notify(
+                              `ওয়েবসাইট থেকে মুছে ফেলা হয়েছে, কিন্তু YouTube থেকে ডিলিট হয়নি (${res.youtubeError || 'অনুমতি প্রয়োজন — Disconnect করে আবার Connect YouTube করুন'})।`,
+                              'info'
+                            );
+                          }
+                          setVideoToDelete(null);
+                          await loadAll();
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setDeletingVideo(false);
+                        }
+                      }}
+                      className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {deletingVideo ? 'মুছে ফেলা হচ্ছে...' : 'ওয়েবসাইট ও YouTube থেকে মুছুন'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={deletingVideo}
+                    onClick={async () => {
+                      setDeletingVideo(true);
+                      try {
+                        await deleteVideo(videoToDelete.id, false);
+                        notify('ভিডিও শুধু ওয়েবসাইট থেকে মুছে ফেলা হয়েছে (YouTube-এ থেকে যাবে)।', 'info');
+                        setVideoToDelete(null);
+                        await loadAll();
+                      } catch (err) {
+                        notify(parseFirestoreError(err), 'error');
+                      } finally {
+                        setDeletingVideo(false);
+                      }
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    শুধু ওয়েবসাইট থেকে মুছুন
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={deletingVideo}
+                    onClick={() => setVideoToDelete(null)}
+                    className="w-full py-2 px-4 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-50 cursor-pointer"
+                  >
+                    বাতিল করুন
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

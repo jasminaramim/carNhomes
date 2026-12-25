@@ -1737,13 +1737,20 @@ export async function saveVideo(data: {
   }
 }
 
-export async function deleteVideo(id: string): Promise<void> {
+export async function deleteVideo(
+  id: string,
+  deleteFromYoutube = false
+): Promise<{ deleted: boolean; youtubeDeleted?: boolean; youtubeError?: string }> {
   if (await isMongoActive()) {
-    await apiFetch(`/api/videos/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    return;
+    const qs = deleteFromYoutube ? '?deleteFromYoutube=true' : '';
+    return apiFetch<{ deleted: boolean; youtubeDeleted?: boolean; youtubeError?: string }>(
+      `/api/videos/${encodeURIComponent(id)}${qs}`,
+      { method: 'DELETE' }
+    );
   }
   try {
     await deleteDoc(doc(db, 'videos', id));
+    return { deleted: true };
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `videos/${id}`);
   }
@@ -1753,4 +1760,58 @@ export async function reconnectMongoAdmin(): Promise<DbStatusInfo> {
   const data = await apiFetch<DbStatusInfo>('/api/db/reconnect', { method: 'POST' });
   cachedMongoConnected = data.mongoConnected;
   return data;
+}
+
+export interface MediaStatusInfo {
+  image: {
+    activeProvider: 'imgbb' | 's3' | 'mongo';
+    providers: Record<'imgbb' | 's3' | 'mongo', { configured: boolean; label: string }>;
+  };
+  video: {
+    activeProvider: 'youtube' | 's3';
+    providers: {
+      youtube: {
+        configured: boolean;
+        connected: boolean;
+        channelId: string;
+        channelTitle: string;
+        channelThumbnail: string;
+        label: string;
+      };
+      s3: { configured: boolean; label: string };
+    };
+  };
+}
+
+export async function fetchMediaStatus(): Promise<MediaStatusInfo> {
+  return apiFetch<MediaStatusInfo>('/api/media/status');
+}
+
+export async function getYouTubeConnectUrl(): Promise<{ authUrl: string; state: string }> {
+  return apiFetch<{ authUrl: string; state: string }>('/api/media/youtube/connect');
+}
+
+export async function disconnectYouTubeChannel(): Promise<void> {
+  await apiFetch('/api/media/youtube/disconnect', { method: 'POST' });
+}
+
+export async function createVideoUploadSession(payload: {
+  title: string;
+  description?: string;
+  filename: string;
+  mimeType: string;
+  fileSize: number;
+  privacyStatus?: 'public' | 'unlisted' | 'private';
+}): Promise<{
+  provider: 'youtube' | 's3';
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  publicUrl?: string;
+  expiresInSeconds: number;
+}> {
+  return apiFetch('/api/media/video/upload-session', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
