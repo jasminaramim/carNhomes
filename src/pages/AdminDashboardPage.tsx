@@ -442,37 +442,69 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Modern Dark Forest Admin Header Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] p-5 sm:p-7 text-white shadow-md">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-6 h-6 text-amber-300" />
+      {/* Modern Dark Forest Admin Header Banner — Full Image Visible (Top on Mobile, Right on Desktop) */}
+      <div className="overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#04170d] via-[#072616] to-[#0b3a22] text-white shadow-lg border border-emerald-900/60">
+        <div className="flex flex-col-reverse lg:grid lg:grid-cols-12 lg:items-center">
+          {/* Text & Stats Panel (Bottom on Mobile, Left on Desktop) */}
+          <div className="lg:col-span-5 p-4 sm:p-6 lg:p-8 flex flex-col justify-center gap-4 min-w-0">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500/20 border border-emerald-300/30 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-amber-300" />
+              </div>
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] sm:text-[11px] font-semibold mb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+                  প্রশাসন · Admin Control Center
+                </span>
+                <h1 className="text-xl sm:text-2xl xl:text-3xl font-bold leading-tight">
+                  কারএনহোমস অ্যাডমিন ড্যাশবোর্ড
+                </h1>
+                <p className="text-xs sm:text-sm text-emerald-50/85 mt-1.5 leading-relaxed">
+                  বিজ্ঞাপন ও এক্সেসরিজ অনুমোদন, পেমেন্ট ভেরিফিকেশন, অর্ডার পরিচালনা, রিভিউ মডারেশন ও সেটিংস নিয়ন্ত্রণ করুন।
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-100 text-[11px] font-semibold mb-1.5">
-                প্রশাসন · Admin Control Center
+
+            {/* Quick glass stat pills */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10.5px] sm:text-xs font-semibold text-white">
+                <Check className="w-3 h-3 text-emerald-300" />
+                {approvedCount} লাইভ
               </span>
-              <h1 className="text-2xl sm:text-3xl font-bold leading-tight">
-                কারএনহোমস অ্যাডমিন ড্যাশবোর্ড
-              </h1>
-              <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-2xl">
-                বিজ্ঞাপন ও এক্সেসরিজ অনুমোদন, পেমেন্ট ভেরিফিকেশন, অর্ডার পরিচালনা, রিভিউ মডারেশন ও সেটিংস নিয়ন্ত্রণ করুন।
-              </p>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10.5px] sm:text-xs font-semibold text-white">
+                <ShoppingCart className="w-3 h-3 text-amber-300" />
+                {orders.length} অর্ডার
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10.5px] sm:text-xs font-semibold text-white">
+                <Users className="w-3 h-3 text-sky-300" />
+                {sellersCount} বিক্রেতা
+              </span>
             </div>
+
+            {pendingCount > 0 && (
+              <div>
+                <button
+                  onClick={() => {
+                    setListingFilter('pending');
+                    setTab('listings');
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <BadgeCheck className="w-4 h-4 shrink-0" />
+                  {pendingCount} টি অনুমোদনের অপেক্ষায়
+                </button>
+              </div>
+            )}
           </div>
 
-          {pendingCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                onClick={() => setTab('listings')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-xs sm:text-sm font-bold shadow cursor-pointer whitespace-nowrap"
-              >
-                <BadgeCheck className="w-4 h-4 shrink-0" />
-                {pendingCount} টি অনুমোদনের অপেক্ষায়
-              </button>
-            </div>
-          )}
+          {/* Full Uncropped Illustration (Top on Mobile, Right on Desktop) */}
+          <div className="lg:col-span-7 bg-[#021208] flex items-center justify-center p-2 sm:p-3 lg:p-4">
+            <img
+              src="/admin-banner.jpg"
+              alt="CarNhomes Admin Control Center"
+              className="w-full h-auto rounded-xl lg:rounded-2xl object-contain block"
+            />
+          </div>
         </div>
       </div>
 
