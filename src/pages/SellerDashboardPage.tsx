@@ -1,5 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  Bike,
+  Building2,
+  Car,
   CheckCircle2,
   Clock,
   Edit3,
@@ -7,6 +10,7 @@ import {
   LogOut,
   Package,
   Plus,
+  Store,
   Tag,
   Trash2,
   Upload,
@@ -65,7 +69,7 @@ const CAT_BN: Record<string, string> = {
 };
 
 export const SellerDashboardPage: React.FC = () => {
-  const { user, profile, navigate, notify, logout } = useApp();
+  const { user, profile, navigate, notify, logout, route } = useApp();
   const [tab, setTab] = useState<'listings' | 'accessories' | 'inquiries'>('listings');
   const [statusFilter, setStatusFilter] = useState<'all' | ListingStatus>('all');
   const [listings, setListings] = useState<ListingItem[]>([]);
@@ -132,6 +136,47 @@ export const SellerDashboardPage: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (user && route.includes('new=1')) {
+      resetForm();
+      const qs = route.split('?')[1] || '';
+      const params = new URLSearchParams(qs);
+      const catParam = params.get('cat');
+      const subParam = params.get('sub');
+      if (catParam === 'cars' || catParam === 'bikes' || catParam === 'properties' || catParam === 'accessories') {
+        setCategory(catParam);
+        if (catParam === 'properties') {
+          setPropertyType('Land');
+          setImageUrls([STUDIO_IMAGES.propertyApartment]);
+        } else if (catParam === 'bikes') {
+          setImageUrls([STUDIO_IMAGES.bikeSport]);
+        } else if (catParam === 'accessories') {
+          setImageUrls([STUDIO_IMAGES.accessoryHelmetKit]);
+        }
+      }
+      if (subParam) setSubCategory(subParam);
+      setFormOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, user]);
+
+  useEffect(() => {
+    const handler = () => {
+      resetForm();
+      setFormOpen(true);
+    };
+    window.addEventListener('carnhomes:open-add-item', handler);
+    return () => window.removeEventListener('carnhomes:open-add-item', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  const closeFormModal = () => {
+    setFormOpen(false);
+    if (route.includes('new=')) {
+      navigate('/seller');
+    }
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -361,82 +406,143 @@ export const SellerDashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-[#0f7640]">বিক্রেতা স্টুডিও</p>
-          <h1 className="text-3xl font-bold text-slate-900 mt-1">বিক্রেতা ড্যাশবোর্ড</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            নতুন সব বিজ্ঞাপন অ্যাডমিন যাচাই ও অনুমোদন না করা পর্যন্ত অপেক্ষমাণ অবস্থায় থাকবে।
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 cursor-pointer"
-          >
-            <User className="w-4 h-4" />
-            প্রোফাইল
-          </button>
-          <button
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0f7640] text-white text-sm font-semibold hover:bg-[#0c5e33] cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            নতুন বিজ্ঞাপন দিন
-          </button>
-          <button
-            onClick={() => void logout()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            লগআউট
-          </button>
-        </div>
-      </div>
-
-      {/* Status summary row */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        {[
-          { label: 'মোট জমা দেওয়া বিজ্ঞাপন', value: listings.length },
-          { label: 'অনুমোদনের অপেক্ষায়', value: listings.filter((l) => l.status === 'pending').length },
-          { label: 'অনুমোদিত লাইভ', value: listings.filter((l) => l.status === 'approved').length },
-          { label: 'বিক্রি হয়ে গেছে', value: listings.filter((l) => l.status === 'sold').length },
-          { label: 'ক্রেতার বার্তা', value: inquiries.length },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-white rounded-xl border border-slate-200 p-4">
-            <p className="text-xs text-slate-500">{stat.label}</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stat.value}</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      {/* Modern Gradient Hero Studio Header */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] p-5 sm:p-7 text-white shadow-md">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <Store className="w-6 h-6 text-amber-300" />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-100 text-[11px] font-semibold mb-1.5">
+                বিক্রেতা স্টুডিও · Seller Studio
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold leading-tight truncate">
+                {profile?.businessName || profile?.displayName || 'বিক্রেতা ড্যাশবোর্ড'}
+              </h1>
+              <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-xl">
+                আপনার গাড়ি, বাইক, প্রপার্টি ও এক্সেসরিজ ম্যানেজ করুন। নতুন সব পোস্ট অ্যাডমিন যাচাইয়ের পর ওয়েবসাইটে লাইভ হবে।
+              </p>
+            </div>
           </div>
-        ))}
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onClick={openCreate}
+              className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-sm font-bold shadow cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              Add Your Item
+            </button>
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-sm font-medium cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <User className="w-4 h-4 shrink-0" />
+              Profile
+            </button>
+            <button
+              onClick={() => void logout()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-300/30 text-red-100 text-sm font-medium cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              Logout
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-6">
+      {/* Modern KPI Stat Cards (Balanced 2 rows × 3 cards, Clickable with Active Highlight) */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        {[
+          { label: 'মোট বিজ্ঞাপন', value: listings.length, icon: Car, tone: 'bg-slate-100 text-slate-700', active: tab === 'listings' && statusFilter === 'all', onClick: () => { setStatusFilter('all'); setTab('listings'); } },
+          { label: 'অপেক্ষমাণ (Pending)', value: listings.filter((l) => l.status === 'pending').length, icon: Clock, tone: 'bg-amber-50 text-amber-600', active: tab === 'listings' && statusFilter === 'pending', onClick: () => { setStatusFilter('pending'); setTab('listings'); } },
+          { label: 'অনুমোদিত লাইভ', value: listings.filter((l) => l.status === 'approved').length, icon: CheckCircle2, tone: 'bg-[#e8f5ee] text-[#0f7640]', active: tab === 'listings' && statusFilter === 'approved', onClick: () => { setStatusFilter('approved'); setTab('listings'); } },
+          { label: 'বিক্রি হয়েছে', value: listings.filter((l) => l.status === 'sold').length, icon: Tag, tone: 'bg-blue-50 text-blue-600', active: tab === 'listings' && statusFilter === 'sold', onClick: () => { setStatusFilter('sold'); setTab('listings'); } },
+          { label: 'আমার এক্সেসরিজ', value: myAccessories.length, icon: Package, tone: 'bg-purple-50 text-purple-600', active: tab === 'accessories', onClick: () => setTab('accessories') },
+          { label: 'ক্রেতার বার্তা', value: inquiries.length, icon: Inbox, tone: 'bg-emerald-50 text-emerald-700', active: tab === 'inquiries', onClick: () => setTab('inquiries') },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={stat.onClick}
+              className={`relative text-left rounded-2xl border-2 p-3 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0f7640] ${
+                stat.active
+                  ? 'bg-gradient-to-br from-[#edf8f1] to-white border-[#0f7640] shadow-md ring-2 ring-[#0f7640]/15 -translate-y-0.5'
+                  : 'bg-white border-slate-200/90 hover:border-[#0f7640]/40 shadow-xs hover:shadow-md hover:-translate-y-0.5'
+              }`}
+            >
+              {stat.active && (
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#0f7640]" aria-hidden="true" />
+              )}
+              <span
+                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                  stat.active ? 'bg-[#0f7640] text-white shadow-sm' : stat.tone
+                }`}
+              >
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+              </span>
+              <div className="min-w-0">
+                <p
+                  className={`text-xl sm:text-2xl font-bold tabular-nums leading-none ${
+                    stat.active ? 'text-[#0c5e33]' : 'text-slate-900'
+                  }`}
+                >
+                  {stat.value}
+                </p>
+                <p
+                  className={`text-[10.5px] sm:text-xs mt-1 truncate ${
+                    stat.active ? 'text-[#0f7640] font-bold' : 'text-slate-500 font-medium'
+                  }`}
+                >
+                  {stat.label}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Modern Pill Navigation Tabs (Fits cleanly on mobile with zero clipping) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-1.5 grid grid-cols-3 sm:flex gap-1 sm:gap-1.5 shadow-xs">
         <button
           onClick={() => setTab('listings')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
-            tab === 'listings' ? 'bg-[#edf8f1] text-[#0f7640]' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors min-w-0 ${
+            tab === 'listings'
+              ? 'bg-[#0f7640] text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          আমার বিজ্ঞাপন ({listings.length})
+          <Car className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="sm:hidden truncate">বিজ্ঞাপন ({listings.length})</span>
+          <span className="hidden sm:inline">আমার বিজ্ঞাপন ({listings.length})</span>
         </button>
         <button
           onClick={() => setTab('accessories')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
-            tab === 'accessories' ? 'bg-[#edf8f1] text-[#0f7640]' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors min-w-0 ${
+            tab === 'accessories'
+              ? 'bg-[#0f7640] text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <Package className="w-4 h-4" />
-          আমার এক্সেসরিজ ({myAccessories.length})
+          <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="sm:hidden truncate">এক্সেসরিজ ({myAccessories.length})</span>
+          <span className="hidden sm:inline">আমার এক্সেসরিজ ({myAccessories.length})</span>
         </button>
         <button
           onClick={() => setTab('inquiries')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
-            tab === 'inquiries' ? 'bg-[#edf8f1] text-[#0f7640]' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors min-w-0 ${
+            tab === 'inquiries'
+              ? 'bg-[#0f7640] text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <Inbox className="w-4 h-4" />
-          বার্তাসমূহ ({inquiries.length})
+          <Inbox className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="sm:hidden truncate">বার্তা ({inquiries.length})</span>
+          <span className="hidden sm:inline">বার্তাসমূহ ({inquiries.length})</span>
         </button>
       </div>
 
@@ -604,6 +710,7 @@ export const SellerDashboardPage: React.FC = () => {
                 </button>
               ))}
             </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {listings
               .filter((l) => statusFilter === 'all' || l.status === statusFilter)
               .map((item) => {
@@ -626,26 +733,28 @@ export const SellerDashboardPage: React.FC = () => {
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center"
+                  className="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3.5 flex flex-col gap-2.5 min-w-0 shadow-xs hover:shadow-md transition-shadow"
                 >
-                  <div className="w-full sm:w-28 aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                    <SafeImage src={item.images[0]} alt={item.title} category={item.category} />
+                  <div className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                    <SafeImage src={item.images[0]} alt={item.title} category={item.category} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${statusStyle}`}>
-                        <StatusIcon className="w-3.5 h-3.5" />
+                    <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                      <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${statusStyle}`}>
+                        <StatusIcon className="w-3 h-3 shrink-0" />
                         {STATUS_BN[item.status] || item.status}
                       </span>
-                      <span className="text-xs text-slate-500">{CAT_BN[item.category] || item.category}</span>
-                      <span className="text-xs text-slate-400">· {formatTimestamp(item.createdAt)}</span>
+                      <span className="text-[10px] text-slate-500">{CAT_BN[item.category] || item.category}</span>
                     </div>
-                    <h3 className="text-base font-semibold text-slate-900 truncate">{item.title}</h3>
-                    <p className="text-sm font-bold text-[#0f7640] mt-0.5 tabular-nums">
-                      {formatBDT(item.price)} <span className="text-xs font-normal text-slate-500">· {item.location}</span>
+                    <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 truncate">{item.title}</h3>
+                    <p className="text-xs sm:text-sm font-bold text-[#0f7640] mt-0.5 tabular-nums truncate">
+                      {formatBDT(item.price)}
+                    </p>
+                    <p className="text-[10.5px] text-slate-500 truncate mt-0.5">
+                      {item.location}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+                  <div className="mt-auto pt-2 border-t border-slate-100 flex items-center gap-1 sm:gap-1.5">
                     {(item.status === 'approved' || item.status === 'sold') && (
                       <button
                         onClick={async () => {
@@ -661,30 +770,31 @@ export const SellerDashboardPage: React.FC = () => {
                             notify(parseFirestoreError(err), 'error');
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#0f7640]/30 text-xs font-medium text-[#0f7640] hover:bg-[#edf8f1] cursor-pointer"
+                        className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-[#0f7640]/30 text-[10px] sm:text-[11px] font-semibold text-[#0f7640] hover:bg-[#edf8f1] cursor-pointer whitespace-nowrap"
                       >
-                        <Tag className="w-3.5 h-3.5" />
-                        {item.status === 'sold' ? 'পুনরায় চালু' : 'বিক্রি হয়েছে'}
+                        <Tag className="w-3 h-3 shrink-0" />
+                        {item.status === 'sold' ? 'চালু' : 'বিক্রিত'}
                       </button>
                     )}
                     <button
                       onClick={() => openEdit(item)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      aria-label="সম্পাদনা"
+                      className="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      সম্পাদনা
                     </button>
                     <button
                       onClick={() => void handleDelete(item.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                      aria-label="মুছুন"
+                      className="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      মুছুন
                     </button>
                   </div>
                 </div>
               );
             })}
+            </div>
           </div>
         )
       )}
@@ -731,53 +841,86 @@ export const SellerDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Create/Edit Listing Modal */}
+      {/* Modern Create/Edit Listing Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setFormOpen(false)} aria-hidden="true" />
-          <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl">
-            <div className="sticky top-0 bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
-              <h2 className="text-lg font-semibold text-slate-900">
-                {editingAccId
-                  ? 'এক্সেসরিজ সম্পাদনা'
-                  : editingId
-                    ? 'বিজ্ঞাপন সম্পাদনা (পুনঃঅনুমোদনের জন্য যাবে)'
-                    : 'নতুন বিজ্ঞাপন তৈরি করুন'}
-              </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px]" onClick={closeFormModal} aria-hidden="true" />
+          <div className="relative z-10 w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl">
+            <div className="sticky top-0 bg-gradient-to-r from-[#0c2317] to-[#0f7640] text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-3 z-10">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-bold">
+                    {editingAccId
+                      ? 'এক্সেসরিজ সম্পাদনা'
+                      : editingId
+                        ? 'বিজ্ঞাপন সম্পাদনা (পুনঃঅনুমোদনের জন্য যাবে)'
+                        : 'Add Your Item · নতুন বিজ্ঞাপন দিন'}
+                  </h2>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-[#0c2317] text-[10.5px] sm:text-xs font-extrabold shadow-xs whitespace-nowrap">
+                    ⚡ Delivery in 60 minutes
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-emerald-100 mt-1">
+                  সাবমিট করার পর অ্যাডমিন যাচাই করে অনুমোদন দিলে ওয়েবসাইটে লাইভ হবে
+                </p>
+              </div>
               <button
-                onClick={() => setFormOpen(false)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                onClick={closeFormModal}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5">
+              {/* Visual 4-Card Category Picker */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-2">
+                  ক্যাটাগরি নির্বাচন করুন *
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {([
+                    { id: 'cars', label: 'Car (গাড়ি)', icon: Car },
+                    { id: 'bikes', label: 'Bike (বাইক)', icon: Bike },
+                    { id: 'properties', label: 'Property (প্রপার্টি)', icon: Building2 },
+                    { id: 'accessories', label: 'Accessory (এক্সেসরিজ)', icon: Package },
+                  ] as const).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = category === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setCategory(opt.id)}
+                        className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'border-[#0f7640] bg-[#e8f5ee] text-[#0f7640] shadow-xs'
+                            : 'border-slate-200 bg-slate-50/70 text-slate-600 hover:border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-center leading-tight">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">ক্যাটাগরি *</label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as ListingCategory | 'accessories')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="cars">গাড়ি</option>
-                    <option value="bikes">বাইক</option>
-                    <option value="properties">প্রপার্টি</option>
-                    <option value="accessories">এক্সেসরিজ</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">সাব-ক্যাটাগরি</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">সাব-ক্যাটাগরি</label>
                   <input
                     type="text"
                     value={subCategory}
                     onChange={(e) => setSubCategory(e.target.value)}
                     placeholder={
                       category === 'accessories'
-                        ? 'Helmets / Car Care / Bike Gear'
+                        ? 'Car Accessories / Bike Accessories / Property Accessories'
                         : category === 'properties'
-                          ? 'অ্যাপার্টমেন্ট / বাড়ি / জমি'
-                          : 'SUV & 4x4 / Sedan & Hybrid / Sport'
+                          ? 'Apartment / Land & Share / Commercial / Joint Venture'
+                          : category === 'bikes'
+                            ? 'Sport / Electric Bike / Scooty / Commuter'
+                            : 'Electric Car / Sedan & Convertible / SUV & Jeep / CNG & Pickup'
                     }
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                   />
@@ -791,7 +934,15 @@ export const SellerDashboardPage: React.FC = () => {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="যেমন: টয়োটা প্রিমিও এফ-প্যাকেজ ২০২১"
+                  placeholder={
+                    category === 'bikes'
+                      ? 'যেমন: Yamaha R15 V4 / TVS Apache RTR 160'
+                      : category === 'properties'
+                        ? 'যেমন: ৩ বেডরুমের রেডি ফ্ল্যাট, বসুন্ধরা আবাসিক'
+                        : category === 'accessories'
+                          ? 'যেমন: Full-Face DOT Helmet / Car Dash Cam'
+                          : 'যেমন: টয়োটা প্রিমিও এফ-প্যাকেজ ২০২১'
+                  }
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                 />
               </div>

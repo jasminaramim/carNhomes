@@ -34,6 +34,7 @@ import {
   deleteListing,
   deleteVideo,
   fetchAccessories,
+  updateSellerAccessory,
   fetchAllInquiriesAdmin,
   fetchAllListingsAdmin,
   fetchAllOrdersAdmin,
@@ -178,6 +179,9 @@ export const AdminDashboardPage: React.FC = () => {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [bkashNumber, setBkashNumber] = useState('');
+  const [nagadNumber, setNagadNumber] = useState('');
+  const [rocketNumber, setRocketNumber] = useState('');
   const [officeAddress, setOfficeAddress] = useState(DEFAULT_OFFICE_ADDRESS);
   const [facebookUrl, setFacebookUrl] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
@@ -185,6 +189,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [linkedinUrl, setLinkedinUrl] = useState('');
   const [tiktokUrl, setTiktokUrl] = useState('');
   const [listingFilter, setListingFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'sold'>('all');
+  const [userFilter, setUserFilter] = useState<'all' | 'seller' | 'customer' | 'admin'>('all');
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
@@ -227,6 +232,9 @@ export const AdminDashboardPage: React.FC = () => {
     setWhatsappNumber(settings.whatsappNumber || '');
     setContactEmail(settings.contactEmail || '');
     setContactPhone(settings.contactPhone || '');
+    setBkashNumber(settings.bkashNumber || '');
+    setNagadNumber(settings.nagadNumber || '');
+    setRocketNumber(settings.rocketNumber || '');
     setOfficeAddress(settings.officeAddress || DEFAULT_OFFICE_ADDRESS);
     setFacebookUrl(settings.facebookUrl || '');
     setInstagramUrl(settings.instagramUrl || '');
@@ -391,6 +399,9 @@ export const AdminDashboardPage: React.FC = () => {
         whatsappNumber,
         contactEmail,
         contactPhone,
+        bkashNumber,
+        nagadNumber,
+        rocketNumber,
         officeAddress,
         facebookUrl,
         instagramUrl,
@@ -430,32 +441,113 @@ export const AdminDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-[#0f7640]">প্রশাসন</p>
-          <h1 className="text-3xl font-bold text-slate-900 mt-1">কারএনহোমস অ্যাডমিন ড্যাশবোর্ড</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            বিজ্ঞাপন অনুমোদন, এক্সেসরিজ ও অর্ডার পরিচালনা, রিভিউ মডারেশন এবং যোগাযোগ সেটিংস নিয়ন্ত্রণ করুন।
-          </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      {/* Modern Dark Forest Admin Header Banner */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] p-5 sm:p-7 text-white shadow-md">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-6 h-6 text-amber-300" />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-100 text-[11px] font-semibold mb-1.5">
+                প্রশাসন · Admin Control Center
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold leading-tight">
+                কারএনহোমস অ্যাডমিন ড্যাশবোর্ড
+              </h1>
+              <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 max-w-2xl">
+                বিজ্ঞাপন ও এক্সেসরিজ অনুমোদন, পেমেন্ট ভেরিফিকেশন, অর্ডার পরিচালনা, রিভিউ মডারেশন ও সেটিংস নিয়ন্ত্রণ করুন।
+              </p>
+            </div>
+          </div>
+
+          {pendingCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={() => setTab('listings')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-xs sm:text-sm font-bold shadow cursor-pointer whitespace-nowrap"
+              >
+                <BadgeCheck className="w-4 h-4 shrink-0" />
+                {pendingCount} টি অনুমোদনের অপেক্ষায়
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Horizontal scrollable tab strip */}
-      <div className="flex gap-1.5 overflow-x-auto pb-3 mb-6 border-b border-slate-200">
+      {/* Always-Visible Clickable 3x3 KPI Stat Cards (With Active Highlight) */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        {[
+          { label: 'মোট ব্যবহারকারী', value: users.length, icon: Users, tone: 'bg-blue-50 text-blue-600', active: tab === 'users' && userFilter === 'all', onClick: () => { setUserFilter('all'); setTab('users'); } },
+          { label: 'মোট বিক্রেতা', value: sellersCount, icon: BadgeCheck, tone: 'bg-indigo-50 text-indigo-600', active: tab === 'users' && userFilter === 'seller', onClick: () => { setUserFilter('seller'); setTab('users'); } },
+          { label: 'মোট বিজ্ঞাপন', value: listings.length, icon: Layers, tone: 'bg-slate-100 text-slate-700', active: tab === 'listings' && listingFilter === 'all', onClick: () => { setListingFilter('all'); setTab('listings'); } },
+          { label: 'অপেক্ষমাণ', value: pendingCount, icon: ShieldAlert, tone: 'bg-amber-50 text-amber-600', active: tab === 'listings' && listingFilter === 'pending', onClick: () => { setListingFilter('pending'); setTab('listings'); } },
+          { label: 'অনুমোদিত লাইভ', value: approvedCount, icon: Check, tone: 'bg-[#e8f5ee] text-[#0f7640]', active: tab === 'listings' && listingFilter === 'approved', onClick: () => { setListingFilter('approved'); setTab('listings'); } },
+          { label: 'বাতিলকৃত', value: rejectedCount, icon: X, tone: 'bg-red-50 text-red-600', active: tab === 'listings' && listingFilter === 'rejected', onClick: () => { setListingFilter('rejected'); setTab('listings'); } },
+          { label: 'বিক্রি হয়ে গেছে', value: soldCount, icon: BarChart3, tone: 'bg-emerald-50 text-emerald-700', active: tab === 'listings' && listingFilter === 'sold', onClick: () => { setListingFilter('sold'); setTab('listings'); } },
+          { label: 'মোট অর্ডার', value: orders.length, icon: ShoppingCart, tone: 'bg-orange-50 text-[#e58524]', active: tab === 'orders', onClick: () => setTab('orders') },
+          { label: 'মোট এক্সেসরিজ', value: accessories.length, icon: Package, tone: 'bg-purple-50 text-purple-600', active: tab === 'accessories', onClick: () => setTab('accessories') },
+        ].map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={kpi.onClick}
+              className={`relative text-left rounded-2xl border-2 p-3 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0f7640] ${
+                kpi.active
+                  ? 'bg-gradient-to-br from-[#edf8f1] to-white border-[#0f7640] shadow-md ring-2 ring-[#0f7640]/15 -translate-y-0.5'
+                  : 'bg-white border-slate-200/90 hover:border-[#0f7640]/40 shadow-xs hover:shadow-md hover:-translate-y-0.5'
+              }`}
+            >
+              {kpi.active && (
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#0f7640]" aria-hidden="true" />
+              )}
+              <span
+                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                  kpi.active ? 'bg-[#0f7640] text-white shadow-sm' : kpi.tone
+                }`}
+              >
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+              </span>
+              <div className="min-w-0">
+                <p
+                  className={`text-xl sm:text-2xl font-bold tabular-nums leading-none ${
+                    kpi.active ? 'text-[#0c5e33]' : 'text-slate-900'
+                  }`}
+                >
+                  {kpi.value}
+                </p>
+                <p
+                  className={`text-[10.5px] sm:text-xs mt-1 truncate ${
+                    kpi.active ? 'text-[#0f7640] font-bold' : 'text-slate-500 font-medium'
+                  }`}
+                >
+                  {kpi.label}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Modern Wrapped Pill Tab Strip (Zero clipping on mobile & desktop) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-1.5 flex flex-wrap gap-1.5 shadow-xs">
         {tabs.map((t) => {
           const Icon = t.icon;
+          const active = tab === t.id;
           return (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                tab === t.id
-                  ? 'bg-[#0f7640] text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                active
+                  ? 'bg-[#0f7640] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4 shrink-0" />
               {t.label}
             </button>
           );
@@ -466,55 +558,56 @@ export const AdminDashboardPage: React.FC = () => {
 
       {tab === 'overview' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { label: 'মোট ব্যবহারকারী', value: users.length },
-              { label: 'মোট বিক্রেতা', value: sellersCount },
-              { label: 'মোট বিজ্ঞাপন', value: listings.length },
-              { label: 'অনুমোদনের অপেক্ষায়', value: pendingCount },
-              { label: 'অনুমোদিত লাইভ', value: approvedCount },
-              { label: 'বাতিলকৃত', value: rejectedCount },
-              { label: 'বিক্রি হয়ে গেছে', value: soldCount },
-              { label: 'মোট অর্ডার', value: orders.length },
-            ].map((kpi) => (
-              <div key={kpi.label} className="bg-white rounded-xl border border-slate-200 p-4">
-                <p className="text-xs text-slate-500">{kpi.label}</p>
-                <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{kpi.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h2 className="text-base font-semibold text-slate-900 mb-3">অনুমোদনের অপেক্ষায় থাকা বিজ্ঞাপন</h2>
+          <div className="space-y-4">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              অনুমোদনের অপেক্ষায় থাকা বিজ্ঞাপন
+            </h2>
             {listings.filter((l) => l.status === 'pending').length === 0 ? (
-              <p className="text-sm text-slate-500">সকল বিজ্ঞাপন যাচাই করা হয়েছে।</p>
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-500">
+                সকল বিজ্ঞাপন যাচাই করা হয়েছে।
+              </div>
             ) : (
-              <div className="space-y-3">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                 {listings
                   .filter((l) => l.status === 'pending')
-                  .slice(0, 5)
+                  .slice(0, 6)
                   .map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-b-0"
+                      className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow min-w-0"
                     >
-                      <div>
-                        <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                        <p className="text-xs text-slate-500">
-                          {SECTION_BN[item.category] || item.category} · {item.sellerName} · {formatBDT(item.price)}
-                        </p>
+                      <div className="space-y-2 min-w-0">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className="inline-block text-[9.5px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">
+                            অপেক্ষমাণ
+                          </span>
+                          <span className="text-[11px] sm:text-xs font-bold text-[#0f7640] tabular-nums whitespace-nowrap">
+                            {formatBDT(item.price)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                            {item.title}
+                          </h3>
+                          <p className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                            {item.sellerName} · {item.location}
+                          </p>
+                          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
+                            {SECTION_BN[item.category] || item.category}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex gap-2">
+
+                      <div className="grid grid-cols-3 gap-1 sm:gap-1.5 pt-2.5 border-t border-slate-100">
                         <button
                           onClick={async () => {
-                            await adminUpdateListingStatus(item.id, { status: 'approved' });
-                            notify('বিজ্ঞাপন অনুমোদিত হয়েছে!', 'success');
+                            await adminUpdateListingStatus(item.id, { status: 'approved', sellerVerified: true });
+                            notify('বিজ্ঞাপন অনুমোদন করে লাইভ করা হয়েছে!', 'success');
                             await loadAll();
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0f7640] text-white text-xs font-medium cursor-pointer"
+                          className="col-span-3 sm:col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10.5px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          অনুমোদন
+                          ✓ অনুমোদন
                         </button>
                         <button
                           onClick={async () => {
@@ -522,10 +615,19 @@ export const AdminDashboardPage: React.FC = () => {
                             notify('বিজ্ঞাপন বাতিল করা হয়েছে।', 'info');
                             await loadAll();
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium cursor-pointer"
+                          className="col-span-2 sm:col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
                         >
-                          <X className="w-3.5 h-3.5" />
                           বাতিল
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await deleteListing(item.id);
+                            notify('বিজ্ঞাপন মুছে ফেলা হয়েছে।', 'info');
+                            await loadAll();
+                          }}
+                          className="col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          মুছুন
                         </button>
                       </div>
                     </div>
@@ -559,31 +661,19 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             ))}
           </div>
-          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-4 py-3 font-medium">বিজ্ঞাপন</th>
-                  <th className="px-4 py-3 font-medium">ক্যাটাগরি</th>
-                  <th className="px-4 py-3 font-medium">দাম</th>
-                  <th className="px-4 py-3 font-medium">অবস্থা</th>
-                  <th className="px-4 py-3 font-medium text-right">পদক্ষেপ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {listings
-                  .filter((l) => listingFilter === 'all' || l.status === listingFilter)
-                  .map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{item.title}</p>
-                      <p className="text-xs text-slate-500">{item.sellerName} · {item.location}</p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{SECTION_BN[item.category] || item.category}</td>
-                    <td className="px-4 py-3 font-semibold tabular-nums">{formatBDT(item.price)}</td>
-                    <td className="px-4 py-3">
+          {/* Unified Responsive Card Grid (2 per row mobile, 3 per row desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+            {listings
+              .filter((l) => listingFilter === 'all' || l.status === listingFilter)
+              .map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow min-w-0"
+                >
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex items-start justify-between gap-1.5">
                       <span
-                        className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                        className={`inline-block text-[9.5px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap ${
                           item.status === 'approved'
                             ? 'bg-[#edf8f1] text-[#0f7640]'
                             : item.status === 'sold'
@@ -595,49 +685,70 @@ export const AdminDashboardPage: React.FC = () => {
                       >
                         {LISTING_STATUS_BN[item.status] || item.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                      <button
-                        onClick={async () => {
-                          await adminUpdateListingStatus(item.id, { status: 'approved', sellerVerified: true });
-                          await loadAll();
-                        }}
-                        className="text-xs font-medium text-[#0f7640] hover:underline cursor-pointer"
-                      >
-                        অনুমোদন
-                      </button>
+                      <span className="text-[11px] sm:text-xs font-bold text-[#0f7640] tabular-nums whitespace-nowrap">
+                        {formatBDT(item.price)}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                        {item.title}
+                      </h3>
+                      <p className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                        {item.sellerName} · {item.location}
+                      </p>
+                      <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
+                        {SECTION_BN[item.category] || item.category}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1 sm:gap-1.5 pt-2.5 border-t border-slate-100">
+                    {item.status === 'approved' ? (
                       <button
                         onClick={async () => {
                           await adminUpdateListingStatus(item.id, { status: 'sold' });
+                          notify('বিজ্ঞাপনটি বিক্রি হয়ে গেছে হিসেবে চিহ্নিত হয়েছে।', 'success');
                           await loadAll();
                         }}
-                        className="text-xs font-medium text-slate-700 hover:underline cursor-pointer"
+                        className="col-span-3 sm:col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                       >
-                        বিক্রিত
+                        বিক্রিত করুন
                       </button>
+                    ) : (
                       <button
                         onClick={async () => {
-                          await adminUpdateListingStatus(item.id, { status: 'rejected' });
+                          await adminUpdateListingStatus(item.id, { status: 'approved', sellerVerified: true });
+                          notify('বিজ্ঞাপন অনুমোদন করে লাইভ করা হয়েছে!', 'success');
                           await loadAll();
                         }}
-                        className="text-xs font-medium text-amber-700 hover:underline cursor-pointer"
+                        className="col-span-3 sm:col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10.5px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                       >
-                        বাতিল
+                        ✓ অনুমোদন
                       </button>
-                      <button
-                        onClick={async () => {
-                          await deleteListing(item.id);
-                          await loadAll();
-                        }}
-                        className="text-xs font-medium text-red-600 hover:underline cursor-pointer"
-                      >
-                        মুছুন
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    )}
+                    <button
+                      onClick={async () => {
+                        await adminUpdateListingStatus(item.id, { status: 'rejected' });
+                        notify('বিজ্ঞাপন বাতিল করা হয়েছে।', 'info');
+                        await loadAll();
+                      }}
+                      className="col-span-2 sm:col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await deleteListing(item.id);
+                        notify('বিজ্ঞাপন মুছে ফেলা হয়েছে।', 'info');
+                        await loadAll();
+                      }}
+                      className="col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      মুছুন
+                    </button>
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
       )}
@@ -684,144 +795,202 @@ export const AdminDashboardPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-4 py-3 font-medium">পণ্য</th>
-                  <th className="px-4 py-3 font-medium">SKU</th>
-                  <th className="px-4 py-3 font-medium">দাম</th>
-                  <th className="px-4 py-3 font-medium">স্টক</th>
-                  <th className="px-4 py-3 font-medium text-right">পদক্ষেপ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {accessories.map((acc) => (
-                  <tr key={acc.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">{acc.title}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{acc.sku}</td>
-                    <td className="px-4 py-3 font-semibold tabular-nums">{formatBDT(acc.price)}</td>
-                    <td className="px-4 py-3 tabular-nums">{acc.stock}</td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={async () => {
-                          await deleteAccessory(acc.id);
-                          await loadAll();
-                        }}
-                        className="text-red-600 hover:underline text-xs font-medium cursor-pointer"
-                      >
-                        মুছুন
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Unified Responsive Card Grid for Accessories (2 per row mobile, 3 per row desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+            {accessories.map((acc) => (
+              <div
+                key={acc.id}
+                className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow min-w-0"
+              >
+                <div className="space-y-2 min-w-0">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span
+                      className={`inline-block px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[11px] font-bold whitespace-nowrap ${
+                        acc.active
+                          ? 'bg-[#e8f5ee] text-[#0f7640]'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {acc.active ? 'লাইভ' : 'অপেক্ষমাণ'}
+                    </span>
+                    <span className="text-[11px] sm:text-xs font-bold text-[#0f7640] tabular-nums whitespace-nowrap">
+                      {formatBDT(acc.price)}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                      {acc.title}
+                    </h3>
+                    <p className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 font-mono truncate">
+                      SKU: {acc.sku}
+                    </p>
+                    <p className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 tabular-nums">
+                      Stock: <strong>{acc.stock}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1 sm:gap-1.5 pt-2.5 border-t border-slate-100">
+                  <button
+                    onClick={async () => {
+                      await updateSellerAccessory(acc.id, { active: !acc.active });
+                      notify(
+                        acc.active
+                          ? 'পণ্যটি স্টোর থেকে হাইড করা হয়েছে।'
+                          : 'পণ্যটি অনুমোদন করে লাইভ করা হয়েছে!',
+                        'success'
+                      );
+                      await loadAll();
+                    }}
+                    className={`col-span-2 py-1.5 sm:py-2 px-1.5 rounded-lg text-[10.5px] sm:text-xs font-bold cursor-pointer whitespace-nowrap ${
+                      acc.active
+                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        : 'bg-[#0f7640] text-white hover:bg-[#0c5e33]'
+                    }`}
+                  >
+                    {acc.active ? 'হাইড' : '✓ অনুমোদন'}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      await deleteAccessory(acc.id);
+                      notify('পণ্যটি মুছে ফেলা হয়েছে।', 'info');
+                      await loadAll();
+                    }}
+                    className="col-span-1 py-1.5 sm:py-2 px-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    মুছুন
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
       {tab === 'orders' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="px-4 py-3 font-medium">অর্ডার</th>
-                <th className="px-4 py-3 font-medium">ক্রেতা</th>
-                <th className="px-4 py-3 font-medium">মোট</th>
-                <th className="px-4 py-3 font-medium">পেমেন্ট</th>
-                <th className="px-4 py-3 font-medium">অবস্থা</th>
-                <th className="px-4 py-3 font-medium text-right">বিস্তারিত</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {orders.map((ord) => (
-                <tr
-                  key={ord.id}
-                  onClick={() => setSelectedOrder(ord)}
-                  className="hover:bg-slate-50/90 transition-colors cursor-pointer"
-                >
-                  <td className="px-4 py-3">
-                    <p className="font-mono text-xs text-slate-700">{ord.id}</p>
-                    <p className="text-xs text-slate-400">{formatTimestamp(ord.createdAt)}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{ord.customerName}</p>
-                    <p className="text-xs text-slate-500">{ord.customerPhone} · {ord.city}</p>
-                  </td>
-                  <td className="px-4 py-3 font-semibold tabular-nums">{formatBDT(ord.total)}</td>
-                  <td className="px-4 py-3 text-xs space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-full uppercase text-[10px] font-bold text-white ${
-                          ord.paymentMethod === 'bkash'
-                            ? 'bg-[#e2136e]'
-                            : ord.paymentMethod === 'nagad'
-                              ? 'bg-[#f15a24]'
-                              : ord.paymentMethod === 'rocket'
-                                ? 'bg-[#8c3494]'
-                                : 'bg-[#0f7640]'
-                        }`}
-                      >
-                        {ord.paymentMethod}
-                      </span>
-                      {['bkash', 'nagad', 'rocket'].includes(ord.paymentMethod) && (
-                        <span
-                          className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                            ord.paymentStatus === 'paid'
-                              ? 'bg-[#e8f5ee] text-[#0f7640]'
-                              : ord.paymentStatus === 'failed'
-                                ? 'bg-red-50 text-red-600'
-                                : 'bg-amber-50 text-amber-700'
-                          }`}
-                        >
-                          {ord.paymentStatus === 'paid'
-                            ? 'Verified'
-                            : ord.paymentStatus === 'failed'
-                              ? 'Rejected'
-                              : 'Pending'}
-                        </span>
+        <div className="space-y-4">
+          {orders.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              এখনো কোনো অর্ডার পাওয়া যায়নি।
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+              {orders.map((ord) => {
+                const methodClass =
+                  ord.paymentMethod === 'bkash'
+                    ? 'bg-[#e2136e] text-white'
+                    : ord.paymentMethod === 'nagad'
+                      ? 'bg-[#f15a24] text-white'
+                      : ord.paymentMethod === 'rocket'
+                        ? 'bg-[#8c3494] text-white'
+                        : 'bg-[#0f7640] text-white';
+                const statusSelectClass =
+                  ord.orderStatus === 'delivered'
+                    ? 'bg-[#edf8f1] border-[#b7e2c7] text-[#0c5e33]'
+                    : ord.orderStatus === 'confirmed'
+                      ? 'bg-blue-50 border-blue-200 text-blue-700'
+                      : ord.orderStatus === 'shipped'
+                        ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                        : ord.orderStatus === 'cancelled'
+                          ? 'bg-red-50 border-red-200 text-red-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-800';
+                return (
+                  <div
+                    key={ord.id}
+                    onClick={() => setSelectedOrder(ord)}
+                    className="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3.5 shadow-xs hover:shadow-md hover:border-[#0f7640]/35 transition-all cursor-pointer min-w-0"
+                  >
+                    <div className="space-y-2 sm:space-y-3 min-w-0">
+                      {/* Top row: payment badges + total */}
+                      <div className="flex flex-wrap items-start justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className={`px-1.5 sm:px-2.5 py-0.5 rounded-full uppercase text-[9.5px] sm:text-[10px] font-bold ${methodClass}`}>
+                            {ord.paymentMethod}
+                          </span>
+                          {['bkash', 'nagad', 'rocket'].includes(ord.paymentMethod) && (
+                            <span
+                              className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
+                                ord.paymentStatus === 'paid'
+                                  ? 'bg-[#e8f5ee] text-[#0f7640]'
+                                  : ord.paymentStatus === 'failed'
+                                    ? 'bg-red-50 text-red-600'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              }`}
+                            >
+                              {ord.paymentStatus === 'paid'
+                                ? 'Verified'
+                                : ord.paymentStatus === 'failed'
+                                  ? 'Rejected'
+                                  : 'Pending'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-left sm:text-right shrink-0">
+                          <p className="text-sm sm:text-base font-bold text-[#0f7640] tabular-nums leading-none">
+                            {formatBDT(ord.total)}
+                          </p>
+                          <p className="text-[10px] sm:text-[10.5px] text-slate-400 mt-0.5 sm:mt-1">
+                            {ord.itemCount || ord.items?.length || 1} টি পণ্য
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Customer info */}
+                      <div className="bg-slate-50/80 rounded-xl border border-slate-100 p-2 sm:p-3 space-y-1 min-w-0">
+                        <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{ord.customerName}</p>
+                        <p className="text-[10.5px] sm:text-xs text-slate-500 truncate">
+                          {ord.customerPhone} · {ord.city}
+                        </p>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 pt-1 sm:pt-1.5 border-t border-slate-200/70 text-[9.5px] sm:text-[10.5px] text-slate-400">
+                          <span className="font-mono truncate">{ord.id}</span>
+                          <span className="whitespace-nowrap shrink-0">{formatTimestamp(ord.createdAt)}</span>
+                        </div>
+                      </div>
+
+                      {ord.transactionId && (
+                        <div className="inline-flex max-w-full items-center gap-1 px-2 py-0.5 sm:py-1 rounded-lg bg-[#fdf2f7] border border-[#f7c6db] text-[9.5px] sm:text-[11px] font-mono font-semibold text-[#b30f57] truncate">
+                          TrxID: {ord.transactionId}
+                        </div>
                       )}
                     </div>
-                    {ord.transactionId && (
-                      <div className="font-mono text-[11px] text-slate-600">
-                        TrxID: {ord.transactionId}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                    <select
-                      value={ord.orderStatus}
-                      onChange={async (e) => {
-                        await adminUpdateOrderStatus(ord.id, e.target.value as OrderStatus);
-                        notify('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
-                        await loadAll();
-                      }}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white cursor-pointer"
+
+                    {/* Footer controls */}
+                    <div
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 pt-2 border-t border-slate-100"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <option value="pending">পেন্ডিং</option>
-                      <option value="confirmed">নিশ্চিত</option>
-                      <option value="shipped">শিপড</option>
-                      <option value="delivered">ডেলিভার্ড</option>
-                      <option value="cancelled">বাতিল</option>
-                    </select>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedOrder(ord);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#e8f5ee] text-[#0f7640] hover:bg-[#d5ecdf] text-xs font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      Details
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      <select
+                        value={ord.orderStatus}
+                        onChange={async (e) => {
+                          await adminUpdateOrderStatus(ord.id, e.target.value as OrderStatus);
+                          notify('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
+                          await loadAll();
+                        }}
+                        className={`w-full sm:flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold cursor-pointer focus:outline-none ${statusSelectClass}`}
+                      >
+                        <option value="pending">পেন্ডিং</option>
+                        <option value="confirmed">নিশ্চিত</option>
+                        <option value="shipped">শিপড</option>
+                        <option value="delivered">ডেলিভার্ড</option>
+                        <option value="cancelled">বাতিল</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedOrder(ord);
+                        }}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Details
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Order Details Popup Modal */}
           {selectedOrder && (
@@ -1035,59 +1204,96 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {tab === 'users' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="px-4 py-3 font-medium">ব্যবহারকারী</th>
-                <th className="px-4 py-3 font-medium">ভূমিকা</th>
-                <th className="px-4 py-3 font-medium">অ্যাকাউন্ট অবস্থা</th>
-                <th className="px-4 py-3 font-medium">যাচাইকৃত বিক্রেতা</th>
-                <th className="px-4 py-3 font-medium text-right">পদক্ষেপ</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {users.map((u) => {
-                const isVerified = Boolean(pubProfiles[u.uid]?.verifiedSeller);
-                return (
-                  <tr key={u.uid}>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{u.displayName}</p>
-                      <p className="text-xs text-slate-500">{u.email}</p>
-                    </td>
-                    <td className="px-4 py-3">{ROLE_BN[u.role] || u.role}</td>
-                    <td className="px-4 py-3">{u.status === 'active' ? 'সক্রিয়' : 'স্থগিত'}</td>
-                    <td className="px-4 py-3">{isVerified ? 'হ্যাঁ' : 'না'}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                      <button
-                        onClick={async () => {
-                          await adminUpdateUser(u.uid, { verifiedSeller: !isVerified });
-                          await loadAll();
-                        }}
-                        className="text-xs font-medium text-[#0f7640] hover:underline cursor-pointer"
-                      >
-                        {isVerified ? 'ভেরিফিকেশন সরান' : 'বিক্রেতা যাচাই করুন'}
-                      </button>
-                      <button
-                        onClick={async () => {
-                          await adminUpdateUser(u.uid, {
-                            status: u.status === 'active' ? 'suspended' : 'active',
-                          });
-                          await loadAll();
-                        }}
-                        className="text-xs font-medium text-amber-700 hover:underline cursor-pointer"
-                      >
-                        {u.status === 'active' ? 'স্থগিত করুন' : 'সক্রিয় করুন'}
-                      </button>
-                    </td>
+      {tab === 'users' && (() => {
+        const filteredUsers = userFilter === 'all' ? users : users.filter((u) => u.role === userFilter);
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `সকল (${users.length})` },
+                  { id: 'seller', label: `বিক্রেতা (${sellersCount})` },
+                  { id: 'customer', label: `ক্রেতা (${users.filter((u) => u.role === 'customer').length})` },
+                  { id: 'admin', label: `অ্যাডমিন (${users.filter((u) => u.role === 'admin').length})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setUserFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                    userFilter === f.id
+                      ? 'bg-[#0f7640] text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">ব্যবহারকারী</th>
+                    <th className="px-4 py-3 font-medium">ভূমিকা</th>
+                    <th className="px-4 py-3 font-medium">অ্যাকাউন্ট অবস্থা</th>
+                    <th className="px-4 py-3 font-medium">যাচাইকৃত বিক্রেতা</th>
+                    <th className="px-4 py-3 font-medium text-right">পদক্ষেপ</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                        এই ফিল্টারে কোনো ব্যবহারকারী পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const isVerified = Boolean(pubProfiles[u.uid]?.verifiedSeller);
+                      return (
+                        <tr key={u.uid}>
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-slate-900">{u.displayName}</p>
+                            <p className="text-xs text-slate-500">{u.email}</p>
+                          </td>
+                          <td className="px-4 py-3">{ROLE_BN[u.role] || u.role}</td>
+                          <td className="px-4 py-3">{u.status === 'active' ? 'সক্রিয়' : 'স্থগিত'}</td>
+                          <td className="px-4 py-3">{isVerified ? 'হ্যাঁ' : 'না'}</td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                            <button
+                              onClick={async () => {
+                                await adminUpdateUser(u.uid, { verifiedSeller: !isVerified });
+                                await loadAll();
+                              }}
+                              className="text-xs font-medium text-[#0f7640] hover:underline cursor-pointer"
+                            >
+                              {isVerified ? 'ভেরিফিকেশন সরান' : 'বিক্রেতা যাচাই করুন'}
+                            </button>
+                            <button
+                              onClick={async () => {
+                                await adminUpdateUser(u.uid, {
+                                  status: u.status === 'active' ? 'suspended' : 'active',
+                                });
+                                await loadAll();
+                              }}
+                              className="text-xs font-medium text-amber-700 hover:underline cursor-pointer"
+                            >
+                              {u.status === 'active' ? 'স্থগিত করুন' : 'সক্রিয় করুন'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {tab === 'categories' && (
         <div className="space-y-6">
@@ -1257,45 +1463,78 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {tab === 'reviews' && (
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {reviews.map((rev) => (
-            <div key={rev.id} className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">
-                  {rev.authorName} · {rev.rating}/5 ·{' '}
-                  <span className="text-slate-500 font-normal">
+            <div
+              key={rev.id}
+              className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow min-w-0"
+            >
+              <div className="space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10.5px] sm:text-xs font-bold whitespace-nowrap">
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                    {rev.rating}/5
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10.5px] font-bold whitespace-nowrap ${
+                      rev.status === 'published'
+                        ? 'bg-[#edf8f1] text-[#0f7640]'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
                     {rev.status === 'published' ? 'প্রকাশিত' : 'লুকানো'}
                   </span>
-                </p>
-                <p className="text-sm text-slate-700 mt-1">{rev.comment}</p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                    {rev.authorName}
+                  </p>
+                  {rev.verified && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0f7640] mt-0.5">
+                      <BadgeCheck className="w-3 h-3" />
+                      ভেরিফায়েড
+                    </span>
+                  )}
+                  <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-4">
+                    {rev.comment}
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-3 text-xs font-medium">
+
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2.5 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminUpdateReview(rev.id, { verified: !rev.verified });
+                      await loadAll();
+                    }}
+                    className="px-2 py-1 rounded-lg bg-[#edf8f1] hover:bg-[#daf0e2] text-[#0f7640] text-[10px] sm:text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    {rev.verified ? 'আনভেরিফাই' : 'ভেরিফাই'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminUpdateReview(rev.id, { status: rev.status === 'published' ? 'hidden' : 'published' });
+                      await loadAll();
+                    }}
+                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] sm:text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    {rev.status === 'published' ? 'লুকান' : 'প্রকাশ'}
+                  </button>
+                </div>
                 <button
-                  onClick={async () => {
-                    await adminUpdateReview(rev.id, { verified: !rev.verified });
-                    await loadAll();
-                  }}
-                  className="text-[#0f7640] hover:underline cursor-pointer"
-                >
-                  {rev.verified ? 'ভেরিফায়েড সরান' : 'ভেরিফায়েড চিহ্নিত করুন'}
-                </button>
-                <button
-                  onClick={async () => {
-                    await adminUpdateReview(rev.id, { status: rev.status === 'published' ? 'hidden' : 'published' });
-                    await loadAll();
-                  }}
-                  className="text-slate-600 hover:underline cursor-pointer"
-                >
-                  {rev.status === 'published' ? 'লুকান' : 'প্রকাশ করুন'}
-                </button>
-                <button
+                  type="button"
                   onClick={async () => {
                     await adminDeleteReview(rev.id);
                     await loadAll();
                   }}
-                  className="text-red-600 hover:underline cursor-pointer"
+                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer shrink-0"
+                  aria-label="মুছুন"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1419,66 +1658,101 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </form>
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {videos.map((vid) => (
               <div
                 key={vid.id}
-                className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4"
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow min-w-0"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {vid.title}{' '}
-                    <span className="text-xs font-normal text-slate-500">
-                      · {SECTION_BN[vid.category] || vid.category}
-                      {vid.duration ? ` · ${vid.duration}` : ''}
+                <div className="relative aspect-video bg-slate-100 overflow-hidden">
+                  {vid.thumbnail ? (
+                    <img
+                      src={vid.thumbnail}
+                      alt={vid.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-slate-400">
+                      <Video className="w-7 h-7" />
+                    </div>
+                  )}
+                  {vid.duration && (
+                    <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-semibold">
+                      {vid.duration}
                     </span>
-                  </p>
-                  <p className="text-xs text-slate-600 mt-1 line-clamp-1">{vid.summary}</p>
-                  <div className="flex flex-wrap gap-2 mt-1.5 text-[11px]">
-                    <span className={`px-2 py-0.5 rounded font-medium ${vid.active ? 'bg-[#edf8f1] text-[#0f7640]' : 'bg-slate-100 text-slate-600'}`}>
-                      {vid.active ? 'প্রকাশিত' : 'লুকানো'}
-                    </span>
-                    {vid.featured && (
-                      <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">
-                        ফিচার্ড
-                      </span>
-                    )}
-                    {vid.videoUrl && (
-                      <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">
-                        ভিডিও লিংক যুক্ত
-                      </span>
-                    )}
-                  </div>
+                  )}
+                  <span
+                    className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10.5px] font-bold ${
+                      vid.active ? 'bg-[#0f7640] text-white' : 'bg-slate-700 text-white'
+                    }`}
+                  >
+                    {vid.active ? 'প্রকাশিত' : 'লুকানো'}
+                  </span>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-medium shrink-0">
-                  <button
-                    onClick={() => startEditVideo(vid)}
-                    className="text-[#0f7640] hover:underline cursor-pointer"
-                  >
-                    এডিট
-                  </button>
-                  <button
-                    onClick={async () => {
-                      await saveVideo({
-                        ...vid,
-                        active: !vid.active,
-                      });
-                      await loadAll();
-                    }}
-                    className="text-slate-600 hover:underline cursor-pointer"
-                  >
-                    {vid.active ? 'লুকান' : 'প্রকাশ করুন'}
-                  </button>
-                  <button
-                    onClick={async () => {
-                      await deleteVideo(vid.id);
-                      notify('ভিডিও মুছে ফেলা হয়েছে।', 'info');
-                      await loadAll();
-                    }}
-                    className="text-red-600 hover:underline cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+
+                <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5 min-w-0">
+                  <div className="min-w-0">
+                    <p className="text-[10.5px] text-slate-500 font-medium truncate">
+                      {SECTION_BN[vid.category] || vid.category}
+                      {vid.viewsLabel ? ` · ${vid.viewsLabel}` : ''}
+                    </p>
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 leading-snug line-clamp-2">
+                      {vid.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                      {vid.summary}
+                    </p>
+                    <div className="flex flex-wrap gap-1 mt-2 text-[10px]">
+                      {vid.featured && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">
+                          ফিচার্ড
+                        </span>
+                      )}
+                      {vid.videoUrl && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">
+                          ভিডিও লিংক
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditVideo(vid)}
+                        className="px-2 py-1 rounded-lg bg-[#edf8f1] hover:bg-[#daf0e2] text-[#0f7640] text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        এডিট
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await saveVideo({
+                            ...vid,
+                            active: !vid.active,
+                          });
+                          await loadAll();
+                        }}
+                        className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        {vid.active ? 'লুকান' : 'প্রকাশ'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteVideo(vid.id);
+                        notify('ভিডিও মুছে ফেলা হয়েছে।', 'info');
+                        await loadAll();
+                      }}
+                      className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer shrink-0"
+                      aria-label="মুছুন"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -1595,6 +1869,47 @@ export const AdminDashboardPage: React.FC = () => {
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">সাপোর্ট ইমেইল</label>
             <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="contact@yourdomain.com" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">পেমেন্ট নম্বর সেটিংস (bKash / Nagad / Rocket)</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                এখানে যে নম্বরগুলো দেবেন, চেকআউট পেজে ক্রেতারা সরাসরি সেই নম্বরগুলোই দেখতে ও কপি করতে পারবে।
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#e2136e] mb-1">বিকাশ (bKash) নম্বর</label>
+                <input
+                  type="tel"
+                  value={bkashNumber}
+                  onChange={(e) => setBkashNumber(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-lg border border-[#f7c6db] bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#e2136e]/25"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#f15a24] mb-1">নগদ (Nagad) নম্বর</label>
+                <input
+                  type="tel"
+                  value={nagadNumber}
+                  onChange={(e) => setNagadNumber(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-lg border border-[#ffd4bf] bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#f15a24]/25"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#8c3494] mb-1">রকেট (Rocket) নম্বর</label>
+                <input
+                  type="tel"
+                  value={rocketNumber}
+                  onChange={(e) => setRocketNumber(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-lg border border-[#e6c2eb] bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#8c3494]/25"
+                />
+              </div>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">অফিসের ঠিকানা *</label>

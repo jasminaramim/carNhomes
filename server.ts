@@ -377,6 +377,9 @@ app.get('/api/settings', async (_req, res) => {
       whatsappNumber: '',
       contactEmail: '',
       contactPhone: '',
+      bkashNumber: '',
+      nagadNumber: '',
+      rocketNumber: '',
     }
   );
 });
@@ -391,6 +394,9 @@ app.put('/api/settings', requireAdmin, async (req, res) => {
     whatsappNumber: String(body.whatsappNumber || '').trim().slice(0, 24),
     contactEmail: String(body.contactEmail || '').trim().slice(0, 160),
     contactPhone: String(body.contactPhone || '').trim().slice(0, 24),
+    bkashNumber: String(body.bkashNumber || '').trim().slice(0, 24),
+    nagadNumber: String(body.nagadNumber || '').trim().slice(0, 24),
+    rocketNumber: String(body.rocketNumber || '').trim().slice(0, 24),
     facebookUrl: String(body.facebookUrl || '').trim().slice(0, 240),
     instagramUrl: String(body.instagramUrl || '').trim().slice(0, 240),
     youtubeUrl: String(body.youtubeUrl || '').trim().slice(0, 240),
@@ -591,6 +597,7 @@ app.post('/api/listings', requireAuth, async (req: AuthRequest, res) => {
   const now = new Date();
   const id = genId('lst');
   const isAdmin = Boolean(req.authUser?.isAdmin);
+  const autoApprove = isAdmin && req.body?.autoApprove === true;
   const doc = {
     id,
     ownerId: req.authUser!.uid,
@@ -610,7 +617,7 @@ app.post('/api/listings', requireAuth, async (req: AuthRequest, res) => {
     description: parsed.data.description,
     images: sanitizeImageList(parsed.data.images, 8),
     specs: parsed.data.specs || {},
-    status: isAdmin ? 'approved' : 'pending',
+    status: autoApprove ? 'approved' : 'pending',
     featured: false,
     createdAt: now,
     updatedAt: now,
@@ -731,13 +738,14 @@ app.post('/api/accessories', requireAuth, async (req: AuthRequest, res) => {
   const now = new Date();
   const id = genId('acc');
   const isAdmin = Boolean(req.authUser?.isAdmin);
+  const autoApprove = isAdmin && req.body?.autoApprove === true;
   const doc = {
     id,
     ownerId: req.authUser!.uid,
     sellerName: req.authUser?.name || 'Seller',
     ...parsed.data,
-    active: isAdmin ? parsed.data.active : false,
-    approvalStatus: isAdmin ? 'approved' : 'pending',
+    active: autoApprove ? parsed.data.active : false,
+    approvalStatus: autoApprove ? 'approved' : 'pending',
     images: sanitizeImageList(parsed.data.images, 6),
     rating: parsed.data.rating ?? 4.7,
     createdAt: now,

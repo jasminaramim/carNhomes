@@ -107,41 +107,7 @@ export async function connectMongo(): Promise<Db | null> {
       database.collection('users').createIndex({ uid: 1 }, { unique: true }),
     ]);
 
-    // Auto-seed starter catalog (22 cars + 12 properties + 13 accessories + 10 videos + users + messages + orders)
-    const [
-      existingCars,
-      existingProps,
-      existingAcc,
-      existingVideos,
-      existingCats,
-      existingReviews,
-      existingUsers,
-      existingInquiries,
-      existingOrders,
-    ] = await Promise.all([
-      database.collection('listings').countDocuments({ category: 'cars' }),
-      database.collection('listings').countDocuments({ category: 'properties' }),
-      database.collection('accessories').countDocuments(),
-      database.collection('videos').countDocuments(),
-      database.collection('categories').countDocuments(),
-      database.collection('reviews').countDocuments(),
-      database.collection('users').countDocuments(),
-      database.collection('inquiries').countDocuments(),
-      database.collection('orders').countDocuments(),
-    ]);
-    if (
-      existingCars < SEED_CARS.length ||
-      existingProps < SEED_PROPERTIES.length ||
-      existingAcc < SEED_ACCESSORIES.length ||
-      existingVideos < SEED_VIDEOS.length ||
-      existingCats === 0 ||
-      existingReviews === 0 ||
-      existingUsers < 5 ||
-      existingInquiries === 0 ||
-      existingOrders === 0
-    ) {
-      await seedMongoCatalog('system_seed', 'CarNhomes Official');
-    }
+    // Indexes ensured; demo auto-seeding disabled so all data stays real & dynamic in MongoDB.
 
     console.log('You successfully connected to MongoDB!');
     return database;

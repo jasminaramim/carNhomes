@@ -68,29 +68,18 @@ export const Header: React.FC = () => {
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = headerSearch.trim();
-    const basePath = route.startsWith('/bikes')
-      ? '/bikes'
-      : route.startsWith('/properties')
-        ? '/properties'
-        : route.startsWith('/accessories')
-          ? '/accessories'
-          : '/cars';
-    const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (selectedLocation && basePath !== '/accessories') params.set('loc', selectedLocation);
-    const qs = params.toString();
-    navigate(`${basePath}${qs ? `?${qs}` : ''}`);
+    navigate(`/search${q ? `?q=${encodeURIComponent(q)}` : ''}`);
     setMobileOpen(false);
   };
 
   return (
     <>
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
-        {/* Highlighted Delivery Info Strip (Mobile & Tablet) */}
-        <div className="xl:hidden bg-[#edf8f1] border-b border-[#cce7d7]/80 px-3 py-1.5">
+        {/* Highlighted Delivery Info Strip (Mobile, Tablet & Laptop < 2xl) */}
+        <div className="2xl:hidden bg-[#edf8f1] border-b border-[#cce7d7]/80 px-3 py-1">
           <div className="max-w-7xl mx-auto flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-[#0c5e33] min-w-0">
             <Zap className="w-3.5 h-3.5 text-[#0f7640] fill-[#0f7640]/20 shrink-0" />
-            <span className="font-bold whitespace-nowrap">Delivery in 10 minutes</span>
+            <span className="font-bold whitespace-nowrap">Delivery in 60 minutes</span>
             <span className="text-[#0f7640]/50 shrink-0">·</span>
             <span className="text-slate-700 font-medium truncate">37 no Bagichartek-Rampura</span>
           </div>
@@ -120,26 +109,26 @@ export const Header: React.FC = () => {
                 <BrandLogo />
               </button>
 
-              {/* Highlighted Delivery Badge (Desktop) */}
-              <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#edf8f1] border border-[#cce7d7] shrink-0">
-                <div className="w-7 h-7 rounded-lg bg-[#0f7640] text-white flex items-center justify-center shrink-0">
+              {/* Highlighted Delivery Badge (Desktop — compact so Header aligns cleanly with Hero) */}
+              <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#edf8f1] border border-[#cce7d7] shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-[#0f7640] text-white flex items-center justify-center shrink-0">
                   <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
                 </div>
                 <div className="leading-tight">
-                  <p className="text-[12px] font-bold text-[#0c5e33] whitespace-nowrap">
-                    Delivery in 10 minutes
+                  <p className="text-[11px] font-bold text-[#0c5e33] whitespace-nowrap">
+                    Delivery in 60 minutes
                   </p>
-                  <p className="text-[10.5px] font-medium text-slate-600 whitespace-nowrap">
+                  <p className="text-[10px] font-medium text-slate-600 whitespace-nowrap">
                     37 no Bagichartek-Rampura
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Center Search Bar (Tablet compact top row + Desktop) */}
+            {/* Center Search Bar (Tablet compact + Generous Desktop width) */}
             <form
               onSubmit={handleHeaderSearch}
-              className="hidden md:flex flex-1 max-w-[260px] lg:max-w-[240px] xl:max-w-[300px] items-center relative mx-1 lg:mx-2"
+              className="hidden md:flex flex-1 min-w-[140px] lg:min-w-[180px] xl:min-w-[220px] max-w-[300px] items-center relative mx-1.5"
               role="search"
             >
               <input
@@ -148,19 +137,19 @@ export const Header: React.FC = () => {
                 onChange={(e) => setHeaderSearch(e.target.value)}
                 placeholder="Search cars, bikes..."
                 aria-label="Search cars, bikes, properties"
-                className="w-full pl-3.5 pr-9 py-1.5 lg:py-2 rounded-full bg-slate-100 border border-slate-200/80 text-xs lg:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0f7640]/30 transition-colors"
+                className="w-full pl-3.5 pr-9 py-2 rounded-full bg-slate-100 border border-slate-200/80 text-xs lg:text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0f7640]/30 transition-colors"
               />
               <button
                 type="submit"
                 aria-label="Search"
                 className="absolute right-1.5 p-1.5 rounded-full text-slate-500 hover:text-[#0f7640] hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+                <Search className="w-4 h-4" />
               </button>
             </form>
 
-            {/* Desktop Nav Links (English with Icons) */}
-            <nav className="hidden lg:flex items-center gap-3 xl:gap-4 shrink-0" aria-label="Main Navigation">
+            {/* Desktop Nav Links (Icon on TOP, Label BELOW — sleek & compact) */}
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0" aria-label="Main Navigation">
               {NAV_LINKS.map((link) => {
                 const Icon = link.icon;
                 const active = isActive(link.path);
@@ -168,16 +157,18 @@ export const Header: React.FC = () => {
                   <button
                     key={link.path}
                     onClick={() => navigate(link.path)}
-                    className={`relative py-1 inline-flex items-center gap-1 text-[13px] xl:text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`relative px-2 xl:px-2.5 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       active
-                        ? 'text-[#0f7640] font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'text-[#0f7640] bg-[#edf8f1]'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={active ? 2.4 : 1.9} />
-                    <span>{link.label}</span>
+                    <Icon className="w-[17px] h-[17px] shrink-0" strokeWidth={active ? 2.4 : 1.9} />
+                    <span className={`text-[10.5px] leading-tight ${active ? 'font-bold' : 'font-medium'}`}>
+                      {link.label}
+                    </span>
                     {active && (
-                      <span className="absolute left-0 right-0 -bottom-[22px] h-0.5 bg-[#0f7640] rounded-full" />
+                      <span className="absolute left-2 right-2 -bottom-[11px] h-0.5 bg-[#0f7640] rounded-full" />
                     )}
                   </button>
                 );
@@ -206,7 +197,7 @@ export const Header: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <User className="w-4 h-4 text-[#0f7640]" />
-                    <span className="max-w-[90px] truncate">
+                    <span className="max-w-[70px] truncate">
                       {profile?.displayName || user.displayName || 'Account'}
                     </span>
                     <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -279,9 +270,19 @@ export const Header: React.FC = () => {
                 </button>
               )}
 
-              {/* + Add Your Item button RIGHT after Cart (visible on mobile, tablet & desktop) */}
+              {/* + Add Your Item button RIGHT after Cart (always opens upload form directly) */}
               <button
-                onClick={() => navigate(user ? '/seller' : '/auth')}
+                onClick={() => {
+                  if (!user) {
+                    navigate('/auth');
+                    return;
+                  }
+                  if (route.startsWith('/seller')) {
+                    window.dispatchEvent(new CustomEvent('carnhomes:open-add-item'));
+                  } else {
+                    navigate('/seller?new=1');
+                  }
+                }}
                 className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-lg bg-[#0f7640] text-white text-xs sm:text-sm font-medium hover:bg-[#0c5e33] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -416,8 +417,16 @@ export const Header: React.FC = () => {
               )}
               <button
                 onClick={() => {
-                  navigate(user ? '/seller' : '/auth');
                   setMobileOpen(false);
+                  if (!user) {
+                    navigate('/auth');
+                    return;
+                  }
+                  if (route.startsWith('/seller')) {
+                    window.dispatchEvent(new CustomEvent('carnhomes:open-add-item'));
+                  } else {
+                    navigate('/seller?new=1');
+                  }
                 }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#0f7640] text-white text-sm font-medium"
               >

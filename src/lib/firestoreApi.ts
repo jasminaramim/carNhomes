@@ -494,6 +494,9 @@ export async function saveMarketplaceSettings(settings: MarketplaceSettings): Pr
         whatsappNumber: (settings.whatsappNumber ?? '').trim().slice(0, 24),
         contactEmail: (settings.contactEmail ?? '').trim().slice(0, 160),
         contactPhone: (settings.contactPhone ?? '').trim().slice(0, 24),
+        bkashNumber: (settings.bkashNumber ?? '').trim().slice(0, 24),
+        nagadNumber: (settings.nagadNumber ?? '').trim().slice(0, 24),
+        rocketNumber: (settings.rocketNumber ?? '').trim().slice(0, 24),
         officeAddress: (settings.officeAddress || DEFAULT_OFFICE_ADDRESS).trim().slice(0, 240),
         facebookUrl: (settings.facebookUrl ?? '').trim().slice(0, 240),
         instagramUrl: (settings.instagramUrl ?? '').trim().slice(0, 240),
@@ -959,6 +962,7 @@ export async function updateSellerAccessory(
     stock: number;
     description: string;
     images: string[];
+    active: boolean;
   }>
 ): Promise<void> {
   if (await isMongoActive()) {

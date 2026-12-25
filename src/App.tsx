@@ -18,6 +18,7 @@ import { SellerDashboardPage } from './pages/SellerDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ContactPage, PrivacyPolicyPage } from './pages/AboutContactPages';
 import { VideosPage } from './pages/VideosPage';
+import { SearchResultsPage } from './pages/SearchResultsPage';
 
 const RouteView: React.FC = () => {
   const { route } = useApp();
@@ -42,6 +43,7 @@ const RouteView: React.FC = () => {
   if (path === '/privacy') return <PrivacyPolicyPage />;
   if (path === '/contact') return <ContactPage />;
   if (path === '/videos') return <VideosPage />;
+  if (path === '/search') return <SearchResultsPage initialQuery={q} />;
 
   return <HomePage />;
 };

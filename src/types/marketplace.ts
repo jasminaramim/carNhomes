@@ -193,6 +193,9 @@ export interface MarketplaceSettings {
   whatsappNumber?: string;
   contactEmail?: string;
   contactPhone?: string;
+  bkashNumber?: string;
+  nagadNumber?: string;
+  rocketNumber?: string;
   officeAddress: string;
   facebookUrl?: string;
   instagramUrl?: string;

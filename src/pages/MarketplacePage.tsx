@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Building2, Handshake, MapPin, Maximize2, MessageCircle, Phone, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Handshake, MapPin, Maximize2, MessageCircle, Phone, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { ListingCategory, ListingItem, CategoryItem } from '../types/marketplace';
 import { fetchApprovedListings, fetchCategories } from '../lib/firestoreApi';
 import { BANGLADESH_LOCATIONS, parseFirestoreError } from '../lib/validation';
 import { ListingCard } from '../components/ListingCard';
+import { SafeImage } from '../components/SafeImage';
 import { buildTelUrl, buildWhatsappUrl } from '../lib/validation';
 import { useApp } from '../contexts/AppContext';
 
@@ -43,6 +44,8 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
   const [items, setItems] = useState<ListingItem[]>([]);
   const [subCategories, setSubCategories] = useState<CategoryItem[]>([]);
   const [selectedSubCat, setSelectedSubCat] = useState('All');
+  const [showAllItems, setShowAllItems] = useState(false);
+  const [activeSectionKey, setActiveSectionKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState(initialQuery);
   const [location, setLocation] = useState(initialLocation || selectedLocation);
@@ -56,6 +59,8 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
     setKeyword(initialQuery);
     setLocation(initialLocation || selectedLocation);
     setSelectedSubCat('All');
+    setShowAllItems(false);
+    setActiveSectionKey(null);
   }, [initialQuery, initialLocation, selectedLocation, category]);
 
   useEffect(() => {
@@ -125,6 +130,8 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
     setMaxPrice('');
     setAttribute('');
     setSelectedSubCat('All');
+    setShowAllItems(false);
+    setActiveSectionKey(null);
     setSortBy('newest');
   };
 
@@ -267,30 +274,62 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
           </div>
         ) : (
           <div className="space-y-14">
-            {/* First: All Products Grid */}
+            {/* First: All Products Grid (10 initially with View All toggle on top & bottom) */}
             <section>
-              <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                    {selectedSubCat === 'All' ? `All ${category === 'cars' ? 'Cars' : category === 'bikes' ? 'Bikes' : 'Properties'}` : selectedSubCat}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
-                    Showing {filtered.length} verified listings
-                  </p>
-                </div>
-                {selectedSubCat !== 'All' && (
-                  <button
-                    onClick={() => setSelectedSubCat('All')}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
-                  >
-                    View All
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                {filtered.map((item) => <ListingCard key={item.id} listing={item} />)}
-              </div>
+              {(() => {
+                const catTitle =
+                  category === 'cars' ? 'Cars' : category === 'bikes' ? 'Bikes' : 'Properties';
+                const hasMore = filtered.length > 10;
+                const displayed = showAllItems || !hasMore ? filtered : filtered.slice(0, 10);
+                return (
+                  <>
+                    <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
+                      <div className="min-w-0">
+                        <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                          {selectedSubCat === 'All' ? `All ${catTitle}` : selectedSubCat}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                          Showing {displayed.length} of {filtered.length} verified listings
+                        </p>
+                      </div>
+                      {selectedSubCat !== 'All' ? (
+                        <button
+                          onClick={() => {
+                            setSelectedSubCat('All');
+                            setShowAllItems(false);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          View All {catTitle}
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : hasMore ? (
+                        <button
+                          onClick={() => setShowAllItems((v) => !v)}
+                          className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          {showAllItems ? 'Show Less' : `View All ${catTitle}`}
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                      {displayed.map((item) => <ListingCard key={item.id} listing={item} />)}
+                    </div>
+                    {hasMore && (
+                      <div className="mt-7 flex justify-center">
+                        <button
+                          onClick={() => setShowAllItems((v) => !v)}
+                          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                        >
+                          {showAllItems ? 'Show Less' : `View All ${catTitle} (${filtered.length})`}
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </section>
 
             {/* Below: Structured Category Sections (when viewing All) */}
@@ -368,181 +407,291 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     ? filtered.filter((i) => /joint venture|\bjv\b|developer|landowner|ডেভেলপার|যৌথ উদ্যোগ/.test(hay(i)))
                     : [];
 
-                return (
-                  <>
-                    {sections.map((sec) => (
-                      <section key={sec.key} className="pt-8 border-t border-slate-200/80">
+                // If user clicked "View All" on a specific section, show ONLY that section's full list
+                if (activeSectionKey) {
+                  const focused = sections.find((s) => s.key === activeSectionKey);
+                  if (focused) {
+                    return (
+                      <section className="pt-4">
+                        <button
+                          onClick={() => {
+                            setActiveSectionKey(null);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f7640] hover:underline mb-4 cursor-pointer"
+                        >
+                          <ArrowLeft className="w-4 h-4" />
+                          Back to All {category === 'cars' ? 'Cars' : category === 'bikes' ? 'Bikes' : 'Properties'}
+                        </button>
                         <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
                           <div className="min-w-0">
-                            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{sec.title}</h2>
-                            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{sec.subtitle}</p>
-                          </div>
-                          <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-[#e8f5ee] text-[#0f7640] text-xs font-semibold border border-[#cce7d7] tabular-nums whitespace-nowrap">
-                            {sec.items.length} Listings
-                          </span>
-                        </div>
-                        {sec.items.length === 0 ? (
-                          <div className="bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <p className="text-sm text-slate-500">
-                              No listings in <strong>{sec.title}</strong> yet. Be the first to post!
+                            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{focused.title}</h2>
+                            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                              {focused.subtitle} · {focused.items.length} Listings
                             </p>
-                            <button
-                              onClick={() => navigate('/seller')}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              Add Your Item
-                            </button>
                           </div>
-                        ) : (
-                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                            {sec.items.slice(0, 6).map((item) => (
-                              <ListingCard key={`${sec.key}-${item.id}`} listing={item} />
-                            ))}
-                          </div>
-                        )}
+                        </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                          {focused.items.map((item) => (
+                            <ListingCard key={`${focused.key}-full-${item.id}`} listing={item} />
+                          ))}
+                        </div>
                       </section>
-                    ))}
+                    );
+                  }
+                }
 
-                    {/* Special Property Section #5: Landowner & Developer Connect (Joint Venture) */}
+                return (
+                  <>
+                    {sections.map((sec) => {
+                      const hasMoreSec = sec.items.length > 8;
+                      const visibleItems = sec.items.slice(0, 8);
+                      return (
+                        <section key={sec.key} className="pt-8 border-t border-slate-200/80">
+                          <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
+                            <div className="min-w-0">
+                              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{sec.title}</h2>
+                              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                                {sec.subtitle}
+                              </p>
+                            </div>
+                            {sec.items.length > 0 && (
+                              <button
+                                onClick={() => {
+                                  setActiveSectionKey(sec.key);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="shrink-0 inline-flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                              >
+                                View All ({sec.items.length})
+                                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                              </button>
+                            )}
+                          </div>
+                          {sec.items.length === 0 ? (
+                            <div className="relative overflow-hidden rounded-2xl border border-[#cce7d7] bg-gradient-to-br from-[#f2faf5] via-white to-[#fff9f1] p-5 sm:p-7 shadow-xs">
+                              <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#0f7640]/8 blur-2xl" aria-hidden="true" />
+                              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0f7640] to-[#1a9a56] text-white flex items-center justify-center shadow-sm shrink-0">
+                                    <Plus className="w-6 h-6" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#0f7640] text-[10px] font-bold uppercase tracking-wide mb-1">
+                                      New Category Open
+                                    </span>
+                                    <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                                      No listings in {sec.title} yet
+                                    </h3>
+                                    <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                                      Be the first seller to post in <strong className="text-slate-700">{sec.title}</strong> and reach verified buyers across Bangladesh.
+                                    </p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate('/seller?new=1')}
+                                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0f7640] to-[#138a4b] hover:from-[#0c5e33] hover:to-[#0f7640] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all cursor-pointer whitespace-nowrap shrink-0"
+                                >
+                                  <Plus className="w-4 h-4 shrink-0" />
+                                  Add Your Item
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                                {visibleItems.map((item) => (
+                                  <ListingCard key={`${sec.key}-${item.id}`} listing={item} />
+                                ))}
+                              </div>
+                              {hasMoreSec && (
+                                <div className="mt-6 flex justify-center">
+                                  <button
+                                    onClick={() => {
+                                      setActiveSectionKey(sec.key);
+                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }}
+                                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                                  >
+                                    View All {sec.title} ({sec.items.length})
+                                    <ArrowRight className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </section>
+                      );
+                    })}
+
+                    {/* Special Property Section #5: Only for Developer Land Here (Joint Venture) */}
                     {category === 'properties' && (
-                      <section className="pt-10 border-t border-slate-200/80">
-                        <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] p-6 sm:p-8 text-white shadow-md">
-                          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-                            <div>
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-300 text-xs font-bold mb-3">
-                                <Handshake className="w-3.5 h-3.5" />
-                                Special Partnership Zone · JV
+                      <section className="pt-10 border-t border-slate-200/80 space-y-6">
+                        {/* Sleek Full-Width Header Banner */}
+                        <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] px-5 py-6 sm:px-8 sm:py-8 text-white shadow-md">
+                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                            <div className="max-w-2xl">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/15 text-amber-300 text-xs font-bold mb-3">
+                                <Handshake className="w-3.5 h-3.5 shrink-0" />
+                                শুধুমাত্র ডেভেলপার জমির জন্য · Only for Developer Land
                               </span>
                               <h2 className="text-2xl sm:text-3xl font-bold leading-snug">
                                 Landowner & Developer Connect
                               </h2>
-                              <p className="text-sm text-emerald-100 mt-1.5 max-w-2xl">
-                                জমির মালিক এবং ডেভেলপার কোম্পানির সরাসরি সংযোগ। আপনার জমিতে বিল্ডিং নির্মাণের জন্য নির্ভরযোগ্য ডেভেলপার খুঁজুন বা সরাসরি মালিকের সাথে যোগাযোগ করুন।
+                              <p className="text-xs sm:text-sm text-emerald-100 mt-1.5 leading-relaxed">
+                                জমির মালিক এবং ডেভেলপার কোম্পানির সরাসরি সংযোগ। আপনার জমিতে বিল্ডিং নির্মাণের জন্য নির্ভরযোগ্য ডেভেলপার খুঁজুন বা সরাসরি জমির মালিকের সাথে যোগাযোগ করুন।
                               </p>
+                              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-emerald-100/95">
+                                <span className="inline-flex items-center gap-1">
+                                  <Building2 className="w-3.5 h-3.5 text-amber-300" />
+                                  Direct Owner Contact
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Maximize2 className="w-3.5 h-3.5 text-amber-300" />
+                                  Land Size & Ratio Details
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Handshake className="w-3.5 h-3.5 text-amber-300" />
+                                  Joint Venture Proposals
+                                </span>
+                              </div>
                             </div>
                             <button
-                              onClick={() => navigate('/seller')}
-                              className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-sm font-bold shadow cursor-pointer whitespace-nowrap"
+                              onClick={() => navigate('/seller?new=1&cat=properties&sub=Joint+Venture')}
+                              className="self-start md:self-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-sm font-bold shadow-md cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                             >
-                              <Plus className="w-4 h-4" />
+                              <Plus className="w-4 h-4 shrink-0" />
                               Post Land for Developer
                             </button>
                           </div>
+                        </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {(jvListings.length > 0
-                              ? jvListings.map((jv) => ({
-                                  id: jv.id,
-                                  title: jv.title,
-                                  location: jv.location,
-                                  landSize: jv.specs.areaSqft || 'See details',
-                                  ratio: jv.specs.condition || 'Negotiable Ratio',
-                                  owner: jv.sellerName,
-                                  whatsapp: jv.sellerWhatsapp,
-                                  phone: jv.sellerPhone,
-                                  desc: jv.description,
-                                  isReal: true,
-                                }))
-                              : [
-                                  {
-                                    id: 'jv-sample-1',
-                                    title: 'Looking for Developer — 5 Katha Prime Plot',
-                                    location: 'Bashundhara R/A, Dhaka',
-                                    landSize: '5 Katha (3,600 sqft)',
-                                    ratio: '50% : 50% (Negotiable)',
-                                    owner: 'Verified Landowner',
-                                    whatsapp: '01915996145',
-                                    phone: '01915996145',
-                                    desc: 'East-facing corner plot with 30ft wide front road. Ready mutation & updated papers for G+8 building.',
-                                    isReal: false,
-                                  },
-                                  {
-                                    id: 'jv-sample-2',
-                                    title: 'Joint Venture Land — 7.5 Katha Residential',
-                                    location: 'Uttara Sector-11, Dhaka',
-                                    landSize: '7.5 Katha (5,400 sqft)',
-                                    ratio: '45% : 55% + Signing Money',
-                                    owner: 'Verified Landowner',
-                                    whatsapp: '01915996145',
-                                    phone: '01915996145',
-                                    desc: 'Single-owner clear title land near main road. Seeking reputed REHAB-member developer company.',
-                                    isReal: false,
-                                  },
-                                ]
-                            ).map((jv) => {
+                        {/* Dedicated Balanced Responsive Grid Below Banner */}
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                                Available Developer Land Proposals ({jvListings.length})
+                              </h3>
+                              <p className="text-xs text-slate-500">
+                                যেকোনো কার্ডে ক্লিক করে জমির ছবি ও বিস্তারিত তথ্য দেখুন
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                            {jvListings.map((jv) => {
                               const jvWa =
                                 buildWhatsappUrl(
-                                  jv.whatsapp,
+                                  jv.sellerWhatsapp,
                                   `হ্যালো, আমি CarNhomes-এর Landowner & Developer Connect সেকশনে "${jv.title}" (${jv.location}) সম্পর্কে ডেভেলপার পার্টনারশিপের জন্য যোগাযোগ করছি।`
-                                ) || 'https://wa.me/8801915996145';
-                              const jvTel = buildTelUrl(jv.phone) || 'tel:01915996145';
+                                ) || 'https://wa.me/';
+                              const jvTel = buildTelUrl(jv.sellerPhone);
                               return (
-                                <div
+                                <article
                                   key={jv.id}
-                                  className="bg-white text-slate-900 rounded-2xl p-5 flex flex-col justify-between shadow-sm border border-white/20"
+                                  onClick={() => navigate(`/listing/${jv.id}`)}
+                                  className="group bg-white text-slate-900 rounded-2xl overflow-hidden flex flex-col border border-slate-200 hover:border-[#0f7640]/50 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer min-w-0"
                                 >
-                                  <div>
-                                    <div className="flex items-center justify-between gap-2 mb-3">
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e8f5ee] text-[#0f7640] text-[11px] font-bold">
-                                        <Building2 className="w-3 h-3" />
-                                        Developer Needed
+                                  <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                                    <SafeImage
+                                      src={jv.images[0]}
+                                      alt={jv.title}
+                                      category="properties"
+                                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                    />
+                                    <div className="absolute inset-x-0 top-0 p-1.5 sm:p-2.5 flex items-center justify-between gap-1">
+                                      <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-[#0f7640] text-white text-[9px] sm:text-[11px] font-bold shadow-sm whitespace-nowrap">
+                                        <Building2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                                        <span className="hidden sm:inline">Developer Needed</span>
+                                        <span className="sm:hidden">JV Land</span>
                                       </span>
-                                      {!jv.isReal && (
-                                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                                          Sample Proposal
-                                        </span>
-                                      )}
-                                    </div>
-                                    <h3 className="text-base font-bold text-slate-900 leading-snug">
-                                      {jv.title}
-                                    </h3>
-                                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                                      <MapPin className="w-3.5 h-3.5 text-[#0f7640] shrink-0" />
-                                      {jv.location}
-                                    </p>
-                                    <p className="mt-2.5 text-xs text-slate-600 leading-relaxed line-clamp-3">
-                                      {jv.desc}
-                                    </p>
-                                    <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
-                                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2.5">
-                                        <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                                          <Maximize2 className="w-3 h-3 text-[#0f7640]" />
-                                          Land Size
-                                        </span>
-                                        <p className="font-bold text-slate-900 mt-0.5 truncate">{jv.landSize}</p>
-                                      </div>
-                                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-2.5">
-                                        <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                                          <Handshake className="w-3 h-3 text-[#e58524]" />
-                                          Expectation
-                                        </span>
-                                        <p className="font-bold text-slate-900 mt-0.5 truncate">{jv.ratio}</p>
-                                      </div>
+                                      <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-black/70 text-white text-[9px] sm:text-[10px] font-medium tabular-nums whitespace-nowrap">
+                                        {Math.max(1, jv.images.length)} Photos
+                                      </span>
                                     </div>
                                   </div>
 
-                                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
-                                    <a
-                                      href={jvWa}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-xs font-bold transition-colors whitespace-nowrap"
-                                    >
-                                      <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                                      Contact Owner
-                                    </a>
-                                    <a
-                                      href={jvTel}
-                                      className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-lg border border-[#e58524] text-[#e58524] hover:bg-amber-50 text-xs font-bold transition-colors whitespace-nowrap"
-                                    >
-                                      <Phone className="w-3.5 h-3.5 shrink-0" />
-                                      Call
-                                    </a>
+                                  <div className="p-2.5 sm:p-5 flex flex-col flex-1 min-w-0">
+                                    <h3 className="text-[13px] sm:text-base font-bold text-slate-900 group-hover:text-[#0f7640] transition-colors leading-snug line-clamp-2">
+                                      {jv.title}
+                                    </h3>
+                                    <p className="mt-1 flex items-center gap-1 text-[10.5px] sm:text-xs text-slate-500 truncate">
+                                      <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0f7640] shrink-0" />
+                                      <span className="truncate">{jv.location}</span>
+                                    </p>
+                                    <p className="hidden sm:line-clamp-2 mt-2 text-xs text-slate-600 leading-relaxed">
+                                      {jv.description}
+                                    </p>
+                                    <div className="mt-2.5 sm:mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs">
+                                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-1.5 sm:p-2.5 min-w-0">
+                                        <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] text-slate-500">
+                                          <Maximize2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#0f7640] shrink-0" />
+                                          Land Size
+                                        </span>
+                                        <p className="font-bold text-slate-900 mt-0.5 truncate">
+                                          {jv.specs.areaSqft || 'See details'}
+                                        </p>
+                                      </div>
+                                      <div className="rounded-lg bg-slate-50 border border-slate-100 p-1.5 sm:p-2.5 min-w-0">
+                                        <span className="flex items-center gap-1 text-[9.5px] sm:text-[10px] text-slate-500">
+                                          <Handshake className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#e58524] shrink-0" />
+                                          Expectation
+                                        </span>
+                                        <p className="font-bold text-slate-900 mt-0.5 truncate">
+                                          {jv.specs.condition || 'Negotiable'}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <div className="mt-auto pt-2.5 sm:pt-4 flex items-center gap-1 sm:gap-2 min-w-0">
+                                      <a
+                                        href={jvWa}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap overflow-hidden"
+                                      >
+                                        <MessageCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                        <span className="hidden sm:inline">Contact Owner</span>
+                                        <span className="sm:hidden truncate">Contact</span>
+                                      </a>
+                                      {jvTel && (
+                                        <a
+                                          href={jvTel}
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center justify-center gap-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg border border-[#e58524] text-[#e58524] hover:bg-amber-50 text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+                                        >
+                                          <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                          <span className="hidden sm:inline">Call</span>
+                                        </a>
+                                      )}
+                                    </div>
                                   </div>
-                                </div>
+                                </article>
                               );
                             })}
+
+                            {/* Balanced Invite Card for Landowners */}
+                            <div className="rounded-2xl border-2 border-dashed border-[#0f7640]/30 bg-[#edf8f1]/55 p-3.5 sm:p-6 flex flex-col items-center justify-center text-center min-h-[210px] sm:min-h-[280px]">
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#0f7640] text-white flex items-center justify-center shadow-sm mb-2.5 sm:mb-3.5">
+                                <Handshake className="w-5 h-5 sm:w-6 sm:h-6" />
+                              </div>
+                              <h4 className="text-[13px] sm:text-base font-bold text-slate-900 leading-snug">
+                                আপনার জমির জন্য ডেভেলপার চান?
+                              </h4>
+                              <p className="hidden sm:block text-xs text-slate-600 mt-1.5 max-w-xs leading-relaxed">
+                                জমির ছবি, পরিমাণ, ঠিকানা ও প্রত্যাশিত শেয়ার রেশিওসহ বিজ্ঞাপন দিন। শুধুমাত্র আগ্রহী ডেভেলপাররা সরাসরি যোগাযোগ করবে।
+                              </p>
+                              <button
+                                onClick={() => navigate('/seller?new=1&cat=properties&sub=Joint+Venture')}
+                                className="mt-3 sm:mt-4 inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap"
+                              >
+                                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                                Post Land
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </section>

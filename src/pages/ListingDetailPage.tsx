@@ -505,21 +505,21 @@ export const ListingDetailPage: React.FC<{ id: string }> = ({ id }) => {
       {/* Related Listings Section */}
       {related.length > 0 && (
         <section className="mt-14 pt-10 border-t border-slate-200">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <div className="flex items-start sm:items-end justify-between gap-2 sm:gap-4 mb-6">
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-3xl font-bold text-slate-900">
                 Related {catName}
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 More {catName.toLowerCase()} you may like
               </p>
             </div>
             <button
               onClick={() => navigate(`/${listing.category}`)}
-              className="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap cursor-pointer"
+              className="mt-1 sm:mt-0 inline-flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               View All {catName}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             </button>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">

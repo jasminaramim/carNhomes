@@ -103,9 +103,18 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [profile]);
 
-  const merchantNumber =
+  const fallbackWalletNumber =
     (settings.whatsappNumber || settings.contactPhone || '01915996145').replace(/[^\d+]/g, '') ||
     '01915996145';
+  const walletNumbers: Record<'bkash' | 'nagad' | 'rocket', string> = {
+    bkash: (settings.bkashNumber || '').replace(/[^\d+]/g, '') || fallbackWalletNumber,
+    nagad: (settings.nagadNumber || '').replace(/[^\d+]/g, '') || fallbackWalletNumber,
+    rocket: (settings.rocketNumber || '').replace(/[^\d+]/g, '') || fallbackWalletNumber,
+  };
+  const merchantNumber =
+    paymentMethod === 'bkash' || paymentMethod === 'nagad' || paymentMethod === 'rocket'
+      ? walletNumbers[paymentMethod]
+      : fallbackWalletNumber;
 
   const normalizedCity = city.trim().toLowerCase();
   const isDhaka = normalizedCity.includes('dhaka') || normalizedCity.includes('ঢাকা');
@@ -375,143 +384,157 @@ export const CheckoutPage: React.FC = () => {
               পেমেন্ট মাধ্যম
             </h2>
             <div className="space-y-2.5 pt-1">
-              {paymentOptions.map((opt) => (
-                <label
-                  key={opt.id}
-                  className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                    paymentMethod === opt.id
-                      ? 'border-[#0f7640] bg-[#edf8f1]/60'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  } ${!opt.active ? 'opacity-70' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === opt.id}
-                    onChange={() => setPaymentMethod(opt.id)}
-                    className="mt-1 accent-[#0f7640]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{opt.label}</span>
-                      <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                          opt.active
-                            ? 'bg-[#e8f5ee] text-[#0f7640]'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {opt.active ? opt.badge || 'সক্রিয়' : 'সেটআপ প্রয়োজন'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">{opt.desc}</p>
-                  </div>
-                </label>
-              ))}
-            </div>
-
-            {/* Manual bKash / Nagad / Rocket Instructions & Form */}
-            {activeWallet && (
-              <div className={`mt-4 p-4 sm:p-5 rounded-xl border ${activeWallet.border} ${activeWallet.bg} space-y-4`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-white text-xs font-bold ${activeWallet.badge}`}>
-                      {activeWallet.name} Manual Payment
-                    </span>
-                    <p className="text-xs text-slate-600 mt-1">
-                      নিচের নম্বরে <strong>{formatBDT(total)}</strong> টাকা <strong>Send Money</strong> করুন:
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-xs">
-                    <span className={`text-base font-bold font-mono tabular-nums ${activeWallet.color}`}>
-                      {merchantNumber}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyNumber}
-                      className="p-1 rounded hover:bg-slate-100 text-slate-600 cursor-pointer"
-                      aria-label="Copy payment number"
-                    >
-                      {copiedNum ? <Check className="w-4 h-4 text-[#0f7640]" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <ol className="text-xs text-slate-700 space-y-1 list-decimal list-inside bg-white/80 rounded-lg p-3 border border-white">
-                  <li>আপনার <strong>{activeWallet.name}</strong> অ্যাপ খুলুন এবং <strong>Send Money</strong> সিলেক্ট করুন।</li>
-                  <li>প্রাপক নম্বর হিসেবে <strong>{merchantNumber}</strong> দিন।</li>
-                  <li>টাকার পরিমাণ দিন <strong>{formatBDT(total)}</strong> এবং পিন দিয়ে নিশ্চিত করুন।</li>
-                  <li>পেমেন্ট সফল হলে <strong>Transaction ID (TrxID)</strong> কপি করে নিচে বসান ও স্ক্রিনশট আপলোড করুন।</li>
-                </ol>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      আপনার {activeWallet.name} নম্বর
-                    </label>
-                    <input
-                      type="tel"
-                      value={senderNumber}
-                      onChange={(e) => setSenderNumber(e.target.value)}
-                      placeholder="01XXXXXXXXX"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Transaction ID (TrxID) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={transactionId}
-                      onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder="যেমন: BL84K2P9Q1"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    পেমেন্ট স্ক্রিনশট আপলোড করুন (ঐচ্ছিক তবে যাচাই দ্রুত হয়)
-                  </label>
-                  {paymentScreenshot ? (
-                    <div className="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-slate-200">
-                      <img
-                        src={paymentScreenshot}
-                        alt="Payment screenshot"
-                        className="w-16 h-16 rounded-md object-cover border border-slate-200"
+              {paymentOptions.map((opt) => {
+                const isSelected = paymentMethod === opt.id;
+                const showWalletAccordion = isSelected && activeWallet && opt.id === paymentMethod;
+                return (
+                  <div
+                    key={opt.id}
+                    className={`rounded-xl border transition-all overflow-hidden ${
+                      isSelected
+                        ? 'border-[#0f7640] bg-[#edf8f1]/40 shadow-xs'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    } ${!opt.active ? 'opacity-70' : ''}`}
+                  >
+                    <label className="flex items-start gap-3 p-3.5 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        checked={isSelected}
+                        onChange={() => setPaymentMethod(opt.id)}
+                        className="mt-1 accent-[#0f7640]"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#0f7640]">স্ক্রিনশট আপলোড হয়েছে</p>
-                        <p className="text-[11px] text-slate-500 truncate">{paymentScreenshot}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-slate-900">{opt.label}</span>
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                              opt.active
+                                ? 'bg-[#e8f5ee] text-[#0f7640]'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {opt.active ? opt.badge || 'সক্রিয়' : 'সেটআপ প্রয়োজন'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">{opt.desc}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentScreenshot('')}
-                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
-                        aria-label="Remove screenshot"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-dashed border-slate-300 bg-white hover:border-[#0f7640] text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
-                      <Upload className="w-4 h-4 text-[#0f7640]" />
-                      {uploadingShot ? 'আপলোড হচ্ছে...' : 'স্ক্রিনশট ছবি নির্বাচন করুন'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        disabled={uploadingShot}
-                        onChange={handleScreenshotUpload}
-                      />
                     </label>
-                  )}
-                </div>
-              </div>
-            )}
+
+                    {/* Accordion Panel for Selected Payment Option */}
+                    {isSelected && opt.id === 'cod' && (
+                      <div className="px-4 pb-3.5 pt-0">
+                        <div className="rounded-lg bg-white border border-[#cce7d7] px-3 py-2 text-xs text-slate-700">
+                          পণ্য ডেলিভারির সময় ডেলিভারি ম্যানের কাছে <strong>{formatBDT(total)}</strong> টাকা নগদ পরিশোধ করুন।
+                        </div>
+                      </div>
+                    )}
+
+                    {showWalletAccordion && (
+                      <div className={`mx-3 mb-3 p-4 rounded-xl border ${activeWallet.border} ${activeWallet.bg} space-y-4`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className={`inline-block px-2.5 py-0.5 rounded-full text-white text-xs font-bold ${activeWallet.badge}`}>
+                              {activeWallet.name} Manual Payment
+                            </span>
+                            <p className="text-xs text-slate-600 mt-1">
+                              নিচের নম্বরে <strong>{formatBDT(total)}</strong> টাকা <strong>Send Money</strong> করুন:
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-xs">
+                            <span className={`text-base font-bold font-mono tabular-nums ${activeWallet.color}`}>
+                              {merchantNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleCopyNumber}
+                              className="p-1 rounded hover:bg-slate-100 text-slate-600 cursor-pointer"
+                              aria-label="Copy payment number"
+                            >
+                              {copiedNum ? <Check className="w-4 h-4 text-[#0f7640]" /> : <Copy className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <ol className="text-xs text-slate-700 space-y-1 list-decimal list-inside bg-white/80 rounded-lg p-3 border border-white">
+                          <li>আপনার <strong>{activeWallet.name}</strong> অ্যাপ খুলুন এবং <strong>Send Money</strong> সিলেক্ট করুন।</li>
+                          <li>প্রাপক নম্বর হিসেবে <strong>{merchantNumber}</strong> দিন।</li>
+                          <li>টাকার পরিমাণ দিন <strong>{formatBDT(total)}</strong> এবং পিন দিয়ে নিশ্চিত করুন।</li>
+                          <li>পেমেন্ট সফল হলে <strong>Transaction ID (TrxID)</strong> কপি করে নিচে বসান ও স্ক্রিনশট আপলোড করুন।</li>
+                        </ol>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              আপনার {activeWallet.name} নম্বর
+                            </label>
+                            <input
+                              type="tel"
+                              value={senderNumber}
+                              onChange={(e) => setSenderNumber(e.target.value)}
+                              placeholder="01XXXXXXXXX"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Transaction ID (TrxID) *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={transactionId}
+                              onChange={(e) => setTransactionId(e.target.value)}
+                              placeholder="যেমন: BL84K2P9Q1"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            পেমেন্ট স্ক্রিনশট আপলোড করুন (ঐচ্ছিক তবে যাচাই দ্রুত হয়)
+                          </label>
+                          {paymentScreenshot ? (
+                            <div className="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-slate-200">
+                              <img
+                                src={paymentScreenshot}
+                                alt="Payment screenshot"
+                                className="w-16 h-16 rounded-md object-cover border border-slate-200"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-[#0f7640]">স্ক্রিনশট আপলোড হয়েছে</p>
+                                <p className="text-[11px] text-slate-500 truncate">{paymentScreenshot}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setPaymentScreenshot('')}
+                                className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
+                                aria-label="Remove screenshot"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ) : (
+                            <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-dashed border-slate-300 bg-white hover:border-[#0f7640] text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
+                              <Upload className="w-4 h-4 text-[#0f7640]" />
+                              {uploadingShot ? 'আপলোড হচ্ছে...' : 'স্ক্রিনশট ছবি নির্বাচন করুন'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={uploadingShot}
+                                onChange={handleScreenshotUpload}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </section>
         </div>
 
