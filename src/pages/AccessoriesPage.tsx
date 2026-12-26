@@ -257,24 +257,64 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
           {/* Below: Structured Accessory Sections (when viewing All) */}
           {selectedCategory === 'সব' &&
             (() => {
+              // Strict, mutually-exclusive classification: each product appears in EXACTLY ONE section
+              const classifyAccessory = (p: AccessoryItem): 'car-accessories' | 'bike-accessories' | 'property-accessories' | null => {
+                const cat = (p.category || '').toLowerCase();
+                const title = (p.title || '').toLowerCase();
+
+                // 1. Trust explicit category FIRST
+                if (/\bbike\b|\bhelmet|\briding\b|\bglove|\bjacket|\brider\b|\bmotorcycle\b|\bscooty\b/.test(cat)) {
+                  return 'bike-accessories';
+                }
+                if (/\bproperty\b|\bcctv\b|\bintercom\b|\bsolar\b|\bhome security\b|\bsmart home\b|\bsmart lock\b/.test(cat)) {
+                  return 'property-accessories';
+                }
+                if (/\bcar\b|\bdetailing\b|\binterior\b|\bdash\s*cam\b|\btyre\b|\btire\b|\bautomotive\b/.test(cat)) {
+                  return 'car-accessories';
+                }
+
+                // 2. Fallback: strict word-boundary match on TITLE only (never loose description substring)
+                if (/\b(bike|helmet|helmets|riding|rider|glove|gloves|jacket|motorcycle|scooty|visor)\b/.test(title)) {
+                  return 'bike-accessories';
+                }
+                if (/\b(property|cctv|intercom|solar|doorbell|home\s+security|smart\s+lock|smart\s+door)\b/.test(title)) {
+                  return 'property-accessories';
+                }
+                if (/\b(car|dash\s*cam|vacuum|perfume|detailing|snow\s*foam|microfiber|tyre|tire|inflator|floor\s*mat|seat\s*cover|polish|wash|wiper)\b/.test(title)) {
+                  return 'car-accessories';
+                }
+
+                return null;
+              };
+
+              const bucketed = {
+                'car-accessories': [] as AccessoryItem[],
+                'bike-accessories': [] as AccessoryItem[],
+                'property-accessories': [] as AccessoryItem[],
+              };
+              for (const p of filtered) {
+                const b = classifyAccessory(p);
+                if (b) bucketed[b].push(p);
+              }
+
               const accSections = [
                 {
                   key: 'car-accessories',
                   title: 'Car Accessories',
                   subtitle: 'Dash cams, car care kits, detailing, mats & interior essentials',
-                  items: filtered.filter((p) => /car|dash|perfume|vacuum|mat|seat|detailing|wash|microfiber|care|foam|polish/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+                  items: bucketed['car-accessories'],
                 },
                 {
                   key: 'bike-accessories',
                   title: 'Bike Accessories',
                   subtitle: 'Helmets, riding gloves, jackets, locks & bike care gear',
-                  items: filtered.filter((p) => /bike|helmet|glove|jacket|riding|chain|lock|guard|rider/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+                  items: bucketed['bike-accessories'],
                 },
                 {
                   key: 'property-accessories',
                   title: 'Property Accessories',
                   subtitle: 'Smart locks, CCTV cameras, home security, solar & utility items',
-                  items: filtered.filter((p) => /property|home|cctv|smart|door|solar|led|security|intercom|house|flat/.test(`${p.category} ${p.title} ${p.description}`.toLowerCase())),
+                  items: bucketed['property-accessories'],
                 },
               ];
 

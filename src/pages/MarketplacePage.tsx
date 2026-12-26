@@ -370,6 +370,61 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                 const hay = (item: ListingItem) =>
                   `${item.subCategory || ''} ${item.title} ${item.brand || ''} ${item.model || ''} ${item.specs?.propertyType || ''} ${item.specs?.fuelType || ''} ${item.description}`.toLowerCase();
 
+                // Strict, mutually-exclusive classification: each listing appears in AT MOST ONE section
+                const classifyCar = (i: ListingItem): string | null => {
+                  const sub = (i.subCategory || '').toLowerCase();
+                  const meta = `${i.subCategory || ''} ${i.title} ${i.brand || ''} ${i.model || ''} ${i.specs?.fuelType || ''}`.toLowerCase();
+                  if (/\b(electric|ev|hybrid|plug-in)\b/.test(sub)) return 'electric-cars';
+                  if (/\b(cng|pickup|truck|lorry|cargo|van)\b/.test(sub)) return 'cng-pickup-truck';
+                  if (/\b(sedan|convertible|coupe)\b/.test(sub)) return 'sedan-convertible';
+                  if (/\b(suv|jeep|4x4|crossover|hatchback|mpv)\b/.test(sub)) return 'suv-jeep-hatchback-mpv';
+
+                  if (/\b(electric|ev|hybrid|tesla|byd|plug-in)\b/.test(meta)) return 'electric-cars';
+                  if (/\b(cng|pickup|truck|hilux|l200|lorry|cargo|covered\s+van)\b/.test(meta)) return 'cng-pickup-truck';
+                  if (/\b(sedan|convertible|coupe|premio|allion|camry|corolla|c200|320i|civic|accord)\b/.test(meta)) return 'sedan-convertible';
+                  if (/\b(suv|jeep|4x4|crossover|hatchback|mpv|noah|voxy|hiace|prado|harrier|4runner|swift|vitara|x-trail|cr-v|rav4)\b/.test(meta)) return 'suv-jeep-hatchback-mpv';
+                  return null;
+                };
+
+                const classifyBike = (i: ListingItem): string | null => {
+                  const sub = (i.subCategory || '').toLowerCase();
+                  const meta = `${i.subCategory || ''} ${i.title} ${i.brand || ''} ${i.model || ''} ${i.specs?.fuelType || ''}`.toLowerCase();
+                  if (/\b(electric|ev)\b/.test(sub) || /\b(electric|ev)\b/.test(meta)) return 'electric-bikes-scooty';
+                  if (/\b(scooty|scooter|dio|vespa|ntorq|ray)\b/.test(sub) || /\b(scooty|scooter|dio|vespa|ntorq|ray)\b/.test(meta)) return 'scooty';
+                  return null;
+                };
+
+                const classifyProperty = (i: ListingItem): string | null => {
+                  const sub = (i.subCategory || '').toLowerCase();
+                  const meta = `${i.subCategory || ''} ${i.title} ${i.specs?.propertyType || ''}`.toLowerCase();
+                  if (/joint venture|\bjv\b|developer|landowner|ডেভেলপার|যৌথ উদ্যোগ/.test(meta)) return null; // Shown in dedicated JV section
+                  if (/\b(land|plot|share)\b/.test(sub) || /\b(land|plot|share\s+land)\b/.test(meta)) return 'land-share';
+                  if (/\b(commercial|shop|office|showroom|market|warehouse)\b/.test(sub) || /\b(commercial|shop|office|showroom|market|warehouse)\b/.test(meta)) return 'commercial-shop';
+                  if (/\b(apartment|flat|duplex|residence|villa|penthouse)\b/.test(sub) || /\b(apartment|flat|duplex|residence|villa|penthouse)\b/.test(meta)) return 'apartment';
+                  return null;
+                };
+
+                const bucket: Record<string, ListingItem[]> = {
+                  'electric-cars': [],
+                  'sedan-convertible': [],
+                  'suv-jeep-hatchback-mpv': [],
+                  'cng-pickup-truck': [],
+                  'electric-bikes-scooty': [],
+                  'scooty': [],
+                  'apartment': [],
+                  'land-share': [],
+                  'commercial-shop': [],
+                };
+                for (const item of filtered) {
+                  const key =
+                    category === 'cars'
+                      ? classifyCar(item)
+                      : category === 'bikes'
+                        ? classifyBike(item)
+                        : classifyProperty(item);
+                  if (key && bucket[key]) bucket[key].push(item);
+                }
+
                 const sections =
                   category === 'cars'
                     ? [
@@ -377,25 +432,25 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                           key: 'electric-cars',
                           title: 'Electric Cars',
                           subtitle: 'Eco-friendly electric & hybrid cars in Bangladesh',
-                          items: filtered.filter((i) => /\belectric\b|\bev\b|hybrid|tesla|byd|plug-in/.test(hay(i))),
+                          items: bucket['electric-cars'],
                         },
                         {
                           key: 'sedan-convertible',
                           title: 'Sedan & Convertible',
                           subtitle: 'Comfortable city sedans, convertibles & executive rides',
-                          items: filtered.filter((i) => /sedan|convertible|coupe|luxury|executive|premio|allion|camry|corolla|c200|320i|civic|accord/.test(hay(i))),
+                          items: bucket['sedan-convertible'],
                         },
                         {
                           key: 'suv-jeep-hatchback-mpv',
                           title: 'SUV, Jeep, Hatchback & MPV',
                           subtitle: 'Family SUVs, 4x4 Jeeps, compact hatchbacks & MPVs',
-                          items: filtered.filter((i) => /suv|jeep|4x4|crossover|hatchback|mpv|noah|voxy|hiace|prado|harrier|4runner|swift|vitara|x-trail|cr-v|rav4/.test(hay(i))),
+                          items: bucket['suv-jeep-hatchback-mpv'],
                         },
                         {
                           key: 'cng-pickup-truck',
                           title: 'CNG, Pickup & Truck',
                           subtitle: 'Utility pickups, commercial trucks & CNG vehicles',
-                          items: filtered.filter((i) => /\bcng\b|pickup|truck|utility|hilux|l200|lorry|cargo|covered van/.test(hay(i))),
+                          items: bucket['cng-pickup-truck'],
                         },
                       ]
                     : category === 'bikes'
@@ -404,13 +459,13 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                             key: 'electric-bikes-scooty',
                             title: 'Electric Bikes & Scooty',
                             subtitle: 'Low-cost electric bikes & modern urban scooties',
-                            items: filtered.filter((i) => /electric|\bev\b|scooty|scooter|charge|battery/.test(hay(i))),
+                            items: bucket['electric-bikes-scooty'],
                           },
                           {
                             key: 'scooty',
                             title: 'Scooty',
                             subtitle: 'Easy-ride gearless scooties for daily commuting',
-                            items: filtered.filter((i) => /scooty|scooter|dio|vespa|ntorq|ray/.test(hay(i))),
+                            items: bucket['scooty'],
                           },
                         ]
                       : [
@@ -418,19 +473,19 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                             key: 'apartment',
                             title: 'Apartment',
                             subtitle: 'Ready & ongoing flats, duplexes and family residences',
-                            items: filtered.filter((i) => /apartment|flat|duplex|residence|villa|penthouse/.test(hay(i))),
+                            items: bucket['apartment'],
                           },
                           {
                             key: 'land-share',
                             title: 'Land & Share Land',
                             subtitle: 'Residential plots, freehold land & land share projects',
-                            items: filtered.filter((i) => /land|plot|share/.test(hay(i))),
+                            items: bucket['land-share'],
                           },
                           {
                             key: 'commercial-shop',
                             title: 'Commercial Space & Shop',
                             subtitle: 'Offices, showrooms, shops & commercial floors',
-                            items: filtered.filter((i) => /commercial|shop|office|showroom|floor|market|warehouse/.test(hay(i))),
+                            items: bucket['commercial-shop'],
                           },
                         ];
 
