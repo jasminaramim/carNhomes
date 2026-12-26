@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -9,39 +10,101 @@ import { verifySessionToken } from './localAuth.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-function loadProjectId(): string | undefined {
+function loadProjectId(): string {
   try {
     const configPath = path.resolve(__dirname, '../firebase-applet-config.json');
     if (fs.existsSync(configPath)) {
       const cfg = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as { projectId?: string };
-      return cfg.projectId;
+      if (cfg.projectId) return cfg.projectId;
     }
   } catch {
     // ignore missing config
   }
-  return undefined;
+  return process.env.FIREBASE_PROJECT_ID?.trim() || 'carnhome-9f437';
 }
 
 const projectId = loadProjectId();
-let cachedAdminAuth: { verifyIdToken: (token: string) => Promise<{ uid: string; email?: string; email_verified?: boolean; name?: unknown; picture?: unknown }> } | null = null;
-let adminAuthFailed = false;
+const GOOGLE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-async function getFirebaseAdminAuth() {
-  if (cachedAdminAuth) return cachedAdminAuth;
-  if (adminAuthFailed) return null;
-  try {
-    const { getApps, getApp, initializeApp } = await import('firebase-admin/app');
-    const { getAuth } = await import('firebase-admin/auth');
-    const adminApp = getApps().length
-      ? getApp()
-      : initializeApp(projectId ? { projectId } : {});
-    cachedAdminAuth = getAuth(adminApp);
-    return cachedAdminAuth;
-  } catch (err) {
-    adminAuthFailed = true;
-    console.error('Firebase Admin unavailable in this runtime:', err instanceof Error ? err.message : err);
-    return null;
-  }
+let cachedCerts: Record<string, string> | null = null;
+let certsExpireAt = 0;
+
+async function getGooglePublicCerts(): Promise<Record<string, string>> {
+  if (cachedCerts && Date.now() < certsExpireAt) return cachedCerts;
+  const res = await fetch(GOOGLE_CERTS_URL);
+  if (!res.ok) throw new Error(`Failed to fetch Google certs (${res.status})`);
+  const certs = (await res.json()) as Record<string, string>;
+  const cc = res.headers.get('cache-control') || '';
+  const maxAgeMatch = cc.match(/max-age=(\d+)/);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600 * 1000;
+  cachedCerts = certs;
+  certsExpireAt = Date.now() + Math.max(60_000, ttlMs);
+  return certs;
+}
+
+function decodeBase64Url(segment: string): Buffer {
+  const padded = segment.replace(/-/g, '+').replace(/_/g, '/');
+  return Buffer.from(padded, 'base64');
+}
+
+/**
+ * Dependency-free Firebase ID Token verifier using Google's official X.509 public certs
+ * and Node's built-in crypto module (avoids firebase-admin ESM issues on Vercel).
+ */
+async function verifyFirebaseIdToken(token: string): Promise<{
+  uid: string;
+  email?: string;
+  email_verified?: boolean;
+  name?: unknown;
+  picture?: unknown;
+} | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  const header = JSON.parse(decodeBase64Url(headerB64).toString('utf8')) as {
+    alg?: string;
+    kid?: string;
+  };
+  if (header.alg !== 'RS256' || !header.kid) return null;
+
+  const certs = await getGooglePublicCerts();
+  const certPem = certs[header.kid];
+  if (!certPem) return null;
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const signature = decodeBase64Url(sigB64);
+  if (!verifier.verify(certPem, signature)) return null;
+
+  const payload = JSON.parse(decodeBase64Url(payloadB64).toString('utf8')) as {
+    iss?: string;
+    aud?: string;
+    sub?: string;
+    exp?: number;
+    iat?: number;
+    email?: string;
+    email_verified?: boolean;
+    name?: unknown;
+    picture?: unknown;
+  };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (payload.aud !== projectId) return null;
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) return null;
+  if (!payload.sub || typeof payload.sub !== 'string') return null;
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) return null;
+  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 300) return null;
+
+  return {
+    uid: payload.sub,
+    email: payload.email,
+    email_verified: payload.email_verified,
+    name: payload.name,
+    picture: payload.picture,
+  };
 }
 
 export interface AuthedUser {
@@ -85,9 +148,8 @@ async function resolveAuthUser(req: Request): Promise<AuthedUser | null> {
   }
 
   try {
-    const adminAuth = await getFirebaseAdminAuth();
-    if (!adminAuth) return null;
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await verifyFirebaseIdToken(token);
+    if (!decoded) return null;
     const email = (decoded.email || '').toLowerCase();
     const emailVerified = Boolean(decoded.email_verified);
     let isAdmin = emailVerified && email === ADMIN_EMAIL;
