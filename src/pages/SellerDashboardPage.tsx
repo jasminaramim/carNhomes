@@ -7,6 +7,7 @@ import {
   Clock,
   Edit3,
   Inbox,
+  Loader2,
   LogOut,
   Package,
   Plus,
@@ -104,6 +105,9 @@ export const SellerDashboardPage: React.FC = () => {
   const [sellerPhone, setSellerPhone] = useState(profile?.phone || '');
   const [imageUrls, setImageUrls] = useState<string[]>([STUDIO_IMAGES.carSedanWhite]);
   const [newImgUrl, setNewImgUrl] = useState('');
+  const [uploadingPreviews, setUploadingPreviews] = useState<
+    Array<{ id: string; previewUrl: string; name: string; progress: number }>
+  >([]);
 
   // Specs
   const [engine, setEngine] = useState('');
@@ -1196,40 +1200,108 @@ export const SellerDashboardPage: React.FC = () => {
               </div>
 
               {/* Images */}
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="block text-xs font-medium text-slate-700">
-                    ছবিসমূহ ({imageUrls.length}/8)
+                    ছবিসমূহ ({imageUrls.length + uploadingPreviews.length}/8)
                   </label>
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0f7640] text-[#0f7640] hover:bg-[#edf8f1] text-xs font-semibold cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" />
-                    লোকাল থেকে ছবি আপলোড
+                  <label
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      uploadingPreviews.length > 0
+                        ? 'border-slate-300 text-slate-400 bg-slate-50 cursor-not-allowed'
+                        : 'border-[#0f7640] text-[#0f7640] hover:bg-[#edf8f1] cursor-pointer'
+                    }`}
+                  >
+                    {uploadingPreviews.length > 0 ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    {uploadingPreviews.length > 0 ? 'আপলোড হচ্ছে...' : 'লোকাল থেকে ছবি আপলোড'}
                     <input
                       type="file"
                       accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                       multiple
+                      disabled={uploadingPreviews.length > 0}
                       className="hidden"
                       onChange={async (e) => {
                         const files = Array.from(e.target.files || []);
                         e.target.value = '';
-                        const remaining = 8 - imageUrls.length;
+                        const remaining = 8 - imageUrls.length - uploadingPreviews.length;
                         if (remaining <= 0) {
                           notify('সর্বোচ্চ ৮টি ছবি যোগ করা যাবে।', 'info');
                           return;
                         }
-                        for (const f of files.slice(0, remaining)) {
+                        const batch = files.slice(0, remaining);
+                        // Immediately show local previews the instant files are picked
+                        const items = batch.map((f, idx) => ({
+                          id: `up_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                          file: f,
+                          previewUrl: URL.createObjectURL(f),
+                          name: f.name,
+                          progress: 5,
+                        }));
+                        setUploadingPreviews((prev) => [
+                          ...prev,
+                          ...items.map(({ id, previewUrl, name, progress }) => ({ id, previewUrl, name, progress })),
+                        ]);
+
+                        let okCount = 0;
+                        for (const item of items) {
                           try {
-                            const url = await uploadLocalImage(f);
+                            const url = await uploadLocalImage(item.file, (pct) => {
+                              setUploadingPreviews((prev) =>
+                                prev.map((p) => (p.id === item.id ? { ...p, progress: pct } : p))
+                              );
+                            });
                             setImageUrls((prev) => (prev.length < 8 ? [...prev, url] : prev));
+                            okCount += 1;
                           } catch (err) {
                             notify(parseFirestoreError(err), 'error');
+                          } finally {
+                            setUploadingPreviews((prev) => prev.filter((p) => p.id !== item.id));
+                            URL.revokeObjectURL(item.previewUrl);
                           }
                         }
-                        if (files.length > 0) notify('ছবি আপলোড সম্পন্ন হয়েছে।', 'success');
+                        if (okCount > 0) {
+                          notify(
+                            okCount === 1
+                              ? 'ছবি সফলভাবে আপলোড হয়েছে।'
+                              : `${okCount}টি ছবি সফলভাবে আপলোড হয়েছে।`,
+                            'success'
+                          );
+                        }
                       }}
                     />
                   </label>
                 </div>
+
+                {/* Overall Linear Progress Indicator while uploading */}
+                {uploadingPreviews.length > 0 && (() => {
+                  const avgPct = Math.round(
+                    uploadingPreviews.reduce((sum, p) => sum + p.progress, 0) / uploadingPreviews.length
+                  );
+                  return (
+                    <div className="rounded-xl border border-[#cce7d7] bg-[#f2faf5] px-3 py-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#0c5e33]">
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          <span className="truncate">
+                            ছবি আপলোড হচ্ছে ({uploadingPreviews.length}টি বাকি)...
+                          </span>
+                        </span>
+                        <span className="tabular-nums shrink-0">{avgPct}%</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#0f7640] via-[#16a34a] to-[#0f7640] transition-all duration-300 ease-out"
+                          style={{ width: `${Math.max(8, avgPct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="flex gap-2">
                   <input
                     type="url"
@@ -1252,7 +1324,7 @@ export const SellerDashboardPage: React.FC = () => {
                       key={p.url}
                       type="button"
                       onClick={() => {
-                        if (!imageUrls.includes(p.url) && imageUrls.length < 8) {
+                        if (!imageUrls.includes(p.url) && imageUrls.length + uploadingPreviews.length < 8) {
                           setImageUrls((prev) => [...prev, p.url]);
                         }
                       }}
@@ -1275,6 +1347,29 @@ export const SellerDashboardPage: React.FC = () => {
                       </button>
                     </div>
                   ))}
+                  {/* Instant local previews with spinner + linear progress bar */}
+                  {uploadingPreviews.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative w-16 h-12 rounded-lg overflow-hidden border-2 border-[#0f7640]/60 bg-slate-100"
+                      title={item.name}
+                    >
+                      <img
+                        src={item.previewUrl}
+                        alt={item.name}
+                        className="w-full h-full object-cover opacity-70"
+                      />
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                        <Loader2 className="w-4 h-4 text-white animate-spin drop-shadow" />
+                      </div>
+                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
+                        <div
+                          className="h-full bg-[#22c55e] transition-all duration-200 ease-out"
+                          style={{ width: `${Math.max(10, item.progress)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -1288,10 +1383,16 @@ export const SellerDashboardPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-lg bg-[#0f7640] text-white text-sm font-semibold hover:bg-[#0c5e33] disabled:opacity-60 cursor-pointer"
+                  disabled={submitting || uploadingPreviews.length > 0}
+                  className="px-5 py-2 rounded-lg bg-[#0f7640] text-white text-sm font-semibold hover:bg-[#0c5e33] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  {submitting ? 'জমা হচ্ছে...' : editingId ? 'সংরক্ষণ ও পুনঃজমা দিন' : 'অনুমোদনের জন্য জমা দিন'}
+                  {uploadingPreviews.length > 0
+                    ? 'ছবি আপলোড হচ্ছে...'
+                    : submitting
+                      ? 'জমা হচ্ছে...'
+                      : editingId
+                        ? 'সংরক্ষণ ও পুনঃজমা দিন'
+                        : 'অনুমোদনের জন্য জমা দিন'}
                 </button>
               </div>
             </form>
