@@ -357,6 +357,7 @@ export async function updateUserProfile(
     address?: string;
     city?: string;
     businessName?: string;
+    photoURL?: string;
     role?: 'customer' | 'seller';
   }
 ): Promise<void> {

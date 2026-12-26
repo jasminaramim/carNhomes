@@ -70,7 +70,7 @@ export const UserDashboardPage: React.FC = () => {
       setCity(profile.city || '');
       setBusinessName(profile.businessName || '');
       if (profile.sellerAge) setAppAge(String(profile.sellerAge));
-      if (profile.sellerPhoto) setAppPhoto(profile.sellerPhoto);
+      setAppPhoto(profile.photoURL || profile.sellerPhoto || '');
     }
   }, [profile]);
 
@@ -120,6 +120,7 @@ export const UserDashboardPage: React.FC = () => {
         address,
         city,
         businessName,
+        photoURL: appPhoto || undefined,
       });
       await refreshProfile();
       notify('প্রোফাইল সফলভাবে আপডেট হয়েছে।', 'success');
@@ -155,14 +156,27 @@ export const UserDashboardPage: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-[#0f7640]">আমার অ্যাকাউন্ট</p>
-          <h1 className="text-3xl font-bold text-slate-900 mt-1">
-            {profile?.displayName || user.displayName || 'অ্যাকাউন্ট ড্যাশবোর্ড'}
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {user.email} · বর্তমান ভূমিকা: <span className="font-semibold text-[#0f7640]">{currentRoleLabel}</span>
-          </p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          {profile?.photoURL || profile?.sellerPhoto || appPhoto ? (
+            <img
+              src={profile?.photoURL || profile?.sellerPhoto || appPhoto}
+              alt={profile?.displayName || 'Profile'}
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-[#cce7d7] shadow-xs shrink-0"
+            />
+          ) : (
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#edf8f1] border border-[#cce7d7] text-[#0f7640] flex items-center justify-center shrink-0">
+              <User className="w-7 h-7" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wider text-[#0f7640]">আমার অ্যাকাউন্ট</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 truncate">
+              {profile?.displayName || user.displayName || 'অ্যাকাউন্ট ড্যাশবোর্ড'}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">
+              {user.email} · বর্তমান ভূমিকা: <span className="font-semibold text-[#0f7640]">{currentRoleLabel}</span>
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -281,6 +295,57 @@ export const UserDashboardPage: React.FC = () => {
           onSubmit={handleSaveProfile}
           className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 max-w-2xl space-y-5"
         >
+          <div className="flex flex-wrap items-center gap-4 pb-4 border-b border-slate-100">
+            {appPhoto ? (
+              <img
+                src={appPhoto}
+                alt="Profile / Company Logo"
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-[#cce7d7] shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-[#edf8f1] border border-dashed border-[#0f7640]/40 text-[#0f7640] flex items-center justify-center shrink-0">
+                <User className="w-7 h-7" />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <p className="text-sm font-bold text-slate-900">প্রোফাইল ছবি / কোম্পানির লোগো</p>
+              <p className="text-xs text-slate-500">আপনার ছবি বা শপের লোগো আপলোড করুন—এটি ড্যাশবোর্ড ও বিজ্ঞাপনে দেখাবে।</p>
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#0f7640] text-[#0f7640] hover:bg-[#edf8f1] text-xs font-bold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingPhoto ? 'আপলোড হচ্ছে...' : appPhoto ? 'ছবি পরিবর্তন করুন' : 'ছবি / লোগো আপলোড'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={uploadingPhoto}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setUploadingPhoto(true);
+                    try {
+                      const url = await uploadLocalImage(file);
+                      setAppPhoto(url);
+                      await updateUserProfile(user.uid, {
+                        displayName: displayName || user.displayName || 'Member',
+                        phone,
+                        address,
+                        city,
+                        businessName,
+                        photoURL: url,
+                      });
+                      await refreshProfile();
+                      notify('প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!', 'success');
+                    } catch (err) {
+                      notify(parseFirestoreError(err), 'error');
+                    } finally {
+                      setUploadingPhoto(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">প্রদর্শনী নাম</label>

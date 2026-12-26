@@ -52,12 +52,19 @@ export async function updateMe(req: AuthRequest, res: Response): Promise<void> {
 
   const uid = req.authUser!.uid;
   const body = req.body as Record<string, unknown>;
+  const rawPhoto = String(body.photoURL ?? '').trim();
+  const safePhoto =
+    rawPhoto.startsWith('/api/uploads/') || rawPhoto.startsWith('/uploads/') || /^https?:\/\//i.test(rawPhoto)
+      ? rawPhoto.slice(0, 500)
+      : '';
+
   const updates: Record<string, unknown> = {
     displayName: String(body.displayName || 'Member').trim().slice(0, 80),
     phone: String(body.phone || '').trim().slice(0, 32),
     address: String(body.address || '').trim().slice(0, 240),
     city: String(body.city || '').trim().slice(0, 64),
     businessName: String(body.businessName || '').trim().slice(0, 100),
+    ...(body.photoURL !== undefined ? { photoURL: safePhoto } : {}),
     updatedAt: new Date(),
   };
 
@@ -70,6 +77,7 @@ export async function updateMe(req: AuthRequest, res: Response): Promise<void> {
         displayName: updates.displayName,
         businessName: updates.businessName,
         location: updates.city,
+        ...(body.photoURL !== undefined ? { photoURL: safePhoto } : {}),
         updatedAt: new Date(),
       },
     },

@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Package,
   Plus,
+  Search,
   Settings,
   ShieldAlert,
   ShoppingCart,
@@ -203,6 +204,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [tiktokUrl, setTiktokUrl] = useState('');
   const [listingFilter, setListingFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'sold'>('all');
   const [userFilter, setUserFilter] = useState<'all' | 'applicants' | 'seller' | 'customer' | 'admin'>('all');
+  const [adminQuery, setAdminQuery] = useState('');
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
@@ -612,9 +614,17 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Text & Stats Panel (Bottom on Mobile, Left on Desktop) */}
           <div className="lg:col-span-5 p-4 sm:p-6 lg:p-8 flex flex-col justify-center gap-4 min-w-0">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500/20 border border-emerald-300/30 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-amber-300" />
-              </div>
+              {profile?.photoURL || profile?.sellerPhoto ? (
+                <img
+                  src={profile.photoURL || profile.sellerPhoto}
+                  alt={profile.displayName || 'Admin'}
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover border-2 border-emerald-300/40 shrink-0 bg-white"
+                />
+              ) : (
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500/20 border border-emerald-300/30 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-amber-300" />
+                </div>
+              )}
               <div className="min-w-0">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] sm:text-[11px] font-semibold mb-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
@@ -855,20 +865,60 @@ export const AdminDashboardPage: React.FC = () => {
 
       {loading && <p className="text-sm text-slate-500 mb-4">মার্কেটপ্লেসের তথ্য সিঙ্ক হচ্ছে...</p>}
 
-      {tab === 'overview' && (
+      {/* Global Search Bar for Admin Lists */}
+      {['overview', 'listings', 'accessories', 'orders', 'users', 'videos'].includes(tab) && (
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={adminQuery}
+            onChange={(e) => setAdminQuery(e.target.value)}
+            placeholder={
+              tab === 'users'
+                ? 'ব্যবহারকারী খুঁজুন (নাম, ইমেইল, ফোন, দোকান, শহর)...'
+                : tab === 'orders'
+                  ? 'অর্ডার খুঁজুন (অর্ডার আইডি, নাম, ফোন, TrxID, শহর)...'
+                  : tab === 'videos'
+                    ? 'ভিডিও খুঁজুন (শিরোনাম, বিবরণ, ক্যাটাগরি)...'
+                    : tab === 'accessories'
+                      ? 'এক্সেসরিজ খুঁজুন (নাম, SKU, ক্যাটাগরি)...'
+                      : 'বিজ্ঞাপন খুঁজুন (শিরোনাম, বিক্রেতা, এলাকা, ক্যাটাগরি)...'
+            }
+            className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30 focus:border-[#0f7640]"
+          />
+          {adminQuery && (
+            <button
+              type="button"
+              onClick={() => setAdminQuery('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {tab === 'overview' && (() => {
+        const q = adminQuery.trim().toLowerCase();
+        const pendingOverview = listings.filter((l) => {
+          if (l.status !== 'pending') return false;
+          if (!q) return true;
+          return `${l.title} ${l.sellerName} ${l.location} ${l.category} ${l.subCategory || ''}`.toLowerCase().includes(q);
+        });
+        return (
         <div className="space-y-6">
           <div className="space-y-4">
             <h2 className="text-base sm:text-lg font-bold text-slate-900">
               অনুমোদনের অপেক্ষায় থাকা বিজ্ঞাপন
             </h2>
-            {listings.filter((l) => l.status === 'pending').length === 0 ? (
+            {pendingOverview.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-500">
-                সকল বিজ্ঞাপন যাচাই করা হয়েছে।
+                {q ? 'সার্চের সাথে কোনো অপেক্ষমাণ বিজ্ঞাপন মেলেনি।' : 'সকল বিজ্ঞাপন যাচাই করা হয়েছে।'}
               </div>
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-                {listings
-                  .filter((l) => l.status === 'pending')
+                {pendingOverview
                   .slice(0, 6)
                   .map((item) => (
                     <div
@@ -935,7 +985,8 @@ export const AdminDashboardPage: React.FC = () => {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {tab === 'listings' && (
         <div className="space-y-4">
@@ -963,7 +1014,12 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Unified Responsive Card Grid (2 per row mobile, 3 per row desktop) */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {listings
-              .filter((l) => listingFilter === 'all' || l.status === listingFilter)
+              .filter((l) => {
+                if (listingFilter !== 'all' && l.status !== listingFilter) return false;
+                const q = adminQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${l.title} ${l.sellerName} ${l.location} ${l.category} ${l.subCategory || ''}`.toLowerCase().includes(q);
+              })
               .map((item) => (
                 <div
                   key={item.id}
@@ -1096,7 +1152,13 @@ export const AdminDashboardPage: React.FC = () => {
 
           {/* Unified Responsive Card Grid for Accessories (2 per row mobile, 3 per row desktop) */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-            {accessories.map((acc) => (
+            {accessories
+              .filter((acc) => {
+                const q = adminQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${acc.title} ${acc.sku} ${acc.category} ${acc.brand || ''}`.toLowerCase().includes(q);
+              })
+              .map((acc) => (
               <div
                 key={acc.id}
                 className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow min-w-0"
@@ -1174,7 +1236,13 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-              {orders.map((ord) => {
+              {orders
+                .filter((ord) => {
+                  const q = adminQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return `${ord.id} ${ord.customerName} ${ord.customerPhone} ${ord.city} ${ord.transactionId || ''} ${ord.senderNumber || ''} ${ord.paymentMethod}`.toLowerCase().includes(q);
+                })
+                .map((ord) => {
                 const methodClass =
                   ord.paymentMethod === 'bkash'
                     ? 'bg-[#e2136e] text-white'
@@ -1512,12 +1580,17 @@ export const AdminDashboardPage: React.FC = () => {
           if (typeof maybe.seconds === 'number') return maybe.seconds * 1000;
           return 0;
         };
-        const baseUsers =
+        const qUser = adminQuery.trim().toLowerCase();
+        const baseUsers = (
           userFilter === 'all'
             ? users
             : userFilter === 'applicants'
               ? users.filter((u) => u.sellerApplicationStatus === 'pending')
-              : users.filter((u) => u.role === userFilter);
+              : users.filter((u) => u.role === userFilter)
+        ).filter((u) => {
+          if (!qUser) return true;
+          return `${u.displayName} ${u.email} ${u.phone || ''} ${u.businessName || ''} ${u.city || ''}`.toLowerCase().includes(qUser);
+        });
         // Always pin pending seller applicants at the very top (newest first)
         const filteredUsers = [...baseUsers].sort((a, b) => {
           const aPend = a.sellerApplicationStatus === 'pending' ? 1 : 0;
@@ -1578,16 +1651,16 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="space-y-2 min-w-0">
                         {/* Avatar & Status */}
                         <div className="flex items-start justify-between gap-1.5">
-                          {u.sellerPhoto ? (
+                          {u.photoURL || u.sellerPhoto ? (
                             <a
-                              href={u.sellerPhoto}
+                              href={u.photoURL || u.sellerPhoto}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="shrink-0"
                               title="ছবি বড় করে দেখুন"
                             >
                               <img
-                                src={u.sellerPhoto}
+                                src={u.photoURL || u.sellerPhoto}
                                 alt={u.displayName}
                                 className="w-10 h-10 rounded-full object-cover border border-slate-200"
                               />
@@ -2191,7 +2264,13 @@ export const AdminDashboardPage: React.FC = () => {
           </form>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {videos.map((vid) => (
+            {videos
+              .filter((vid) => {
+                const q = adminQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${vid.title} ${vid.summary} ${vid.category}`.toLowerCase().includes(q);
+              })
+              .map((vid) => (
               <div
                 key={vid.id}
                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow min-w-0"

@@ -515,9 +515,17 @@ export const SellerDashboardPage: React.FC = () => {
       <div className="rounded-2xl bg-gradient-to-br from-[#0c2317] via-[#0f3823] to-[#0f7640] p-5 sm:p-7 text-white shadow-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <Store className="w-6 h-6 text-amber-300" />
-            </div>
+            {profile?.photoURL || profile?.sellerPhoto ? (
+              <img
+                src={profile.photoURL || profile.sellerPhoto}
+                alt={profile.businessName || profile.displayName || 'Shop Logo'}
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-white/30 shadow-sm shrink-0 bg-white"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <Store className="w-6 h-6 text-amber-300" />
+              </div>
+            )}
             <div className="min-w-0">
               <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-100 text-[11px] font-semibold mb-1.5">
                 বিক্রেতা স্টুডিও · Seller Studio
