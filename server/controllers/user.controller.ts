@@ -148,6 +148,16 @@ export async function applyForSeller(req: AuthRequest, res: Response): Promise<v
     res.status(400).json({ error: 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।' });
     return;
   }
+  const isEmailVerified = Boolean(userDoc.emailVerified || req.authUser?.emailVerified);
+  if (!isEmailVerified) {
+    res.status(400).json({ error: 'আবেদন জমা দেওয়ার আগে ইমেইল ভেরিফাই করা বাধ্যতামূলক।' });
+    return;
+  }
+  const isPhoneVerified = Boolean(userDoc.phoneVerified && normalizeBdPhone(userDoc.phone) === phone);
+  if (!isPhoneVerified) {
+    res.status(400).json({ error: 'আবেদন জমা দেওয়ার আগে মোবাইল নম্বর ভেরিফাই করা বাধ্যতামূলক।' });
+    return;
+  }
   if (address.length < 5) {
     res.status(400).json({ error: 'পূর্ণ ঠিকানা লিখুন।' });
     return;

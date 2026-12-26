@@ -653,6 +653,14 @@ export const UserDashboardPage: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (!emailVerifiedLocal) {
+                  notify('আবেদন জমা দেওয়ার আগে ইমেইল ভেরিফাই করুন।', 'error');
+                  return;
+                }
+                if (!phoneVerifiedLocal) {
+                  notify('আবেদন জমা দেওয়ার আগে মোবাইল নম্বর ভেরিফাই করুন।', 'error');
+                  return;
+                }
                 setApplyingSeller(true);
                 try {
                   await applyAsSeller({
@@ -1011,10 +1019,22 @@ export const UserDashboardPage: React.FC = () => {
                 </div>
               </div>
 
+              {(!emailVerifiedLocal || !phoneVerifiedLocal) && (
+                <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+                  আবেদন জমা দিতে{' '}
+                  {!emailVerifiedLocal && !phoneVerifiedLocal
+                    ? 'ইমেইল ও মোবাইল নম্বর দুটোই'
+                    : !emailVerifiedLocal
+                      ? 'ইমেইল'
+                      : 'মোবাইল নম্বর'}{' '}
+                  ভেরিফাই করা বাধ্যতামূলক।
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={applyingSeller || uploadingPhoto}
-                className="w-full py-2.5 rounded-xl bg-[#0f7640] hover:bg-[#0c5e33] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                disabled={applyingSeller || uploadingPhoto || !emailVerifiedLocal || !phoneVerifiedLocal}
+                className="w-full py-2.5 rounded-xl bg-[#0f7640] hover:bg-[#0c5e33] text-white text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {applyingSeller ? 'আবেদন পাঠানো হচ্ছে...' : 'আবেদন জমা দিন'}
               </button>
