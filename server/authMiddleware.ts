@@ -152,7 +152,8 @@ async function resolveAuthUser(req: Request): Promise<AuthedUser | null> {
     if (!decoded) return null;
     const email = (decoded.email || '').toLowerCase();
     const emailVerified = Boolean(decoded.email_verified);
-    let isAdmin = emailVerified && email === ADMIN_EMAIL;
+    const activeAdminEmail = (process.env.ADMIN_EMAIL?.trim() || ADMIN_EMAIL).toLowerCase();
+    let isAdmin = emailVerified && email === activeAdminEmail;
 
     if (!isAdmin && emailVerified) {
       const db = getDb();

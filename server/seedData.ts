@@ -1,4 +1,4 @@
-export const ADMIN_EMAIL = 'rana6424sheikh@gmail.com';
+export const ADMIN_EMAIL = 'masumranaakash1@gmail.com';
 export const DEFAULT_OFFICE_ADDRESS = '37 No. Bagichartek, Rampura, Dhaka, Bangladesh';
 
 export const SEED_STUDIO_IMAGES = {
