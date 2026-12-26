@@ -11,11 +11,18 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-async function compressLargeImageIfNeeded(file: File): Promise<string> {
+async function optimizeImageForUpload(file: File): Promise<{ dataUrl: string; filename: string }> {
+  const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name);
   const isHeic = /\.(heic|heif)$/i.test(file.name) || /^image\/(heic|heif)/i.test(file.type);
-  if (isHeic || file.type === 'image/gif' || file.size <= 2.8 * 1024 * 1024) {
-    return readFileAsDataUrl(file);
+  const isAvifOrExotic =
+    /\.(avif|bmp|tiff?)$/i.test(file.name) || /^image\/(avif|bmp|x-ms-bmp|tiff)/i.test(file.type);
+
+  // Small standard JPG/PNG/WebP and animated GIFs upload directly as-is
+  if (isGif || (!isAvifOrExotic && !isHeic && file.size <= 500 * 1024)) {
+    return { dataUrl: await readFileAsDataUrl(file), filename: file.name };
   }
+
+  // Try fast native browser decode -> crisp resized JPEG (works instantly for AVIF, JPG, PNG, WebP, BMP, Safari HEIC)
   try {
     const imgUrl = URL.createObjectURL(file);
     try {
@@ -25,7 +32,7 @@ async function compressLargeImageIfNeeded(file: File): Promise<string> {
         el.onerror = () => reject(new Error('decode_failed'));
         el.src = imgUrl;
       });
-      const maxDim = 1920;
+      const maxDim = 1600;
       let { naturalWidth: w, naturalHeight: h } = img;
       if (w > maxDim || h > maxDim) {
         const ratio = Math.min(maxDim / w, maxDim / h);
@@ -36,14 +43,19 @@ async function compressLargeImageIfNeeded(file: File): Promise<string> {
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
-      if (!ctx) return readFileAsDataUrl(file);
+      if (!ctx) return { dataUrl: await readFileAsDataUrl(file), filename: file.name };
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
-      return canvas.toDataURL('image/jpeg', 0.86);
+      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const jpgName = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
+      return { dataUrl: jpegDataUrl, filename: jpgName };
     } finally {
       URL.revokeObjectURL(imgUrl);
     }
   } catch {
-    return readFileAsDataUrl(file);
+    // Fallback to raw bytes (server handles AVIF/HEIC/TIFF conversion via sharp / heic-convert)
+    return { dataUrl: await readFileAsDataUrl(file), filename: file.name };
   }
 }
 
@@ -60,14 +72,14 @@ export async function uploadLocalImage(
     throw new Error('ছবির সাইজ সর্বোচ্চ ১০ MB হতে পারে।');
   }
 
-  onProgress?.(8);
-  const dataUrl = await compressLargeImageIfNeeded(file);
-  onProgress?.(20);
+  onProgress?.(10);
+  const { dataUrl, filename } = await optimizeImageForUpload(file);
+  onProgress?.(25);
 
   if (!onProgress) {
     const res = await apiFetch<{ url: string }>('/api/upload', {
       method: 'POST',
-      body: JSON.stringify({ filename: file.name, dataUrl }),
+      body: JSON.stringify({ filename, dataUrl }),
     });
     return res.url;
   }
@@ -77,14 +89,14 @@ export async function uploadLocalImage(
   return new Promise<string>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/upload', true);
-    xhr.timeout = 45000;
+    xhr.timeout = 30000;
     for (const [k, v] of Object.entries(headers)) {
       xhr.setRequestHeader(k, v);
     }
 
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable && ev.total > 0) {
-        const pct = 20 + Math.round((ev.loaded / ev.total) * 65);
+        const pct = 25 + Math.round((ev.loaded / ev.total) * 60);
         onProgress(Math.min(85, pct));
       }
     };
@@ -109,7 +121,7 @@ export async function uploadLocalImage(
     xhr.onerror = () => reject(new Error('ইন্টারনেট সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
     xhr.ontimeout = () => reject(new Error('ছবি আপলোড হতে বেশি সময় লাগছে। আবার চেষ্টা করুন।'));
 
-    xhr.send(JSON.stringify({ filename: file.name, dataUrl }));
+    xhr.send(JSON.stringify({ filename, dataUrl }));
   });
 }
 

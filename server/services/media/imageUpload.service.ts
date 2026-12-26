@@ -48,9 +48,15 @@ export class ImageUploadService {
 
     if (provider === 'imgbb') {
       if (!this.isImgBBConfigured()) {
-        throw new Error('IMGBB_API_KEY is missing in server/.env.');
+        console.warn('[ImageUpload] IMGBB_API_KEY missing; falling back to MongoDB storage.');
+        return this.uploadToMongo(db, parsed, uploadedBy);
       }
-      return this.uploadToImgBB(parsed);
+      try {
+        return await this.uploadToImgBB(parsed);
+      } catch (err) {
+        console.warn('[ImageUpload] ImgBB failed/timed out, falling back to MongoDB:', err instanceof Error ? err.message : err);
+        return this.uploadToMongo(db, parsed, uploadedBy);
+      }
     }
 
     if (provider === 's3') {
@@ -93,8 +99,8 @@ export class ImageUploadService {
       const sharp = sharpMod.default;
       convertedBuffer = await sharp(parsed.buffer)
         .rotate()
-        .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 90, mozjpeg: true })
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 86 })
         .toBuffer();
     }
 
@@ -116,11 +122,19 @@ export class ImageUploadService {
     form.set('image', parsed.base64);
     form.set('name', parsed.safeId.replace(/\.[^.]+$/, ''));
 
-    const res = await fetch('https://api.imgbb.com/1/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let res: Response;
+    try {
+      res = await fetch('https://api.imgbb.com/1/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     const json = (await res.json().catch(() => ({}))) as {
       success?: boolean;
