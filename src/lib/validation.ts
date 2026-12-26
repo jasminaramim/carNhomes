@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ADMIN_EMAIL = 'rana6424sheikh@gmail.com';
+export const ADMIN_EMAIL = 'masumranaakash1@gmail.com';
 
 export const STUDIO_IMAGES = {
   heroBanner: '/assets/herosectionImage.png',
