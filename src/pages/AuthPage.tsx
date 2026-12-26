@@ -325,7 +325,7 @@ export const AuthPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete={mode === 'login' ? 'on' : 'off'} className="space-y-4">
           {mode === 'register' && (
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">পূর্ণ নাম</label>
@@ -410,8 +410,12 @@ export const AuthPage: React.FC = () => {
                     <div className="relative flex-1 min-w-0">
                       <ShieldCheck className="w-4 h-4 text-[#0f7640] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
+                        key="signup-otp-input"
+                        id="signup-otp-code"
+                        name="signup_otp_code"
                         type="text"
                         inputMode="numeric"
+                        autoComplete="one-time-code"
                         maxLength={6}
                         value={otp}
                         onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -465,8 +469,12 @@ export const AuthPage: React.FC = () => {
                 <div className="relative">
                   <ShieldCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    key="reset-otp-input"
+                    id="reset-otp-code"
+                    name="reset_otp_code"
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     required
                     maxLength={6}
                     pattern="\d{6}"
@@ -483,11 +491,16 @@ export const AuthPage: React.FC = () => {
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    key="reset-new-password"
+                    id="reset-new-password"
+                    name="reset_new_password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড"
                     className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
                   />
                   <button

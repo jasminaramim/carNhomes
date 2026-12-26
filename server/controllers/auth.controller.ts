@@ -165,12 +165,34 @@ export async function sendSignupOtp(req: Request, res: Response): Promise<void> 
     return;
   }
 
+  if (!otpResult.mailSent && !otpResult.devOtp) {
+    res.status(500).json({
+      error: `ইমেইল পাঠানো যায়নি: ${otpResult.mailError || 'SMTP কনফিগারেশন যাচাই করুন।'}`,
+    });
+    return;
+  }
+
   res.json({
     sent: true,
-    message: 'আপনার ইমেইলে ৬ সংখ্যার OTP পাঠানো হয়েছে।',
+    mailSent: otpResult.mailSent,
+    message: otpResult.mailSent
+      ? 'আপনার ইমেইলে ৬ সংখ্যার OTP পাঠানো হয়েছে। ইনবক্স (বা স্প্যাম ফোল্ডার) চেক করুন।'
+      : 'ইমেইল পাঠানো যায়নি (Dev OTP দেখানো হচ্ছে)।',
     expiresInSeconds: otpResult.expiresInSeconds,
     resendCooldownSeconds: otpResult.resendCooldownSeconds,
     ...(otpResult.devOtp ? { devOtp: otpResult.devOtp } : {}),
+  });
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function findUserByEmail(db: ReturnType<typeof ensureMongo>, email: string) {
+  if (!db) return null;
+  const normalized = email.trim().toLowerCase();
+  return Collections.users(db).findOne({
+    email: { $regex: new RegExp(`^${escapeRegex(normalized)}$`, 'i') },
   });
 }
 
@@ -184,15 +206,11 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
     return;
   }
 
-  const email = parsed.data.email.toLowerCase();
-  const userDoc = await Collections.users(db).findOne({ email });
+  const email = parsed.data.email.trim().toLowerCase();
+  const userDoc = await findUserByEmail(db, email);
   if (!userDoc) {
-    // Avoid user enumeration by returning a generic response
-    res.json({
-      sent: true,
-      message: 'যদি এই ইমেইল দিয়ে অ্যাকাউন্ট থাকে, তাহলে OTP পাঠানো হয়েছে।',
-      expiresInSeconds: 300,
-      resendCooldownSeconds: 60,
+    res.status(404).json({
+      error: 'এই ইমেইল ঠিকানা দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। অনুগ্রহ করে সঠিক নিবন্ধিত ইমেইল লিখুন।',
     });
     return;
   }
@@ -207,9 +225,19 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
     return;
   }
 
+  if (!otpResult.mailSent && !otpResult.devOtp) {
+    res.status(500).json({
+      error: `ইমেইল পাঠানো যায়নি: ${otpResult.mailError || 'SMTP কনফিগারেশন যাচাই করুন।'}`,
+    });
+    return;
+  }
+
   res.json({
     sent: true,
-    message: 'পাসওয়ার্ড রিসেট OTP পাঠানো হয়েছে।',
+    mailSent: otpResult.mailSent,
+    message: otpResult.mailSent
+      ? 'আপনার ইমেইলে ৬ সংখ্যার পাসওয়ার্ড রিসেট OTP পাঠানো হয়েছে। ইনবক্স (বা স্প্যাম ফোল্ডার) চেক করুন।'
+      : 'ইমেইল পাঠানো যায়নি (Dev OTP দেখানো হচ্ছে)।',
     expiresInSeconds: otpResult.expiresInSeconds,
     resendCooldownSeconds: otpResult.resendCooldownSeconds,
     ...(otpResult.devOtp ? { devOtp: otpResult.devOtp } : {}),
@@ -226,14 +254,11 @@ export async function resendOtp(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const email = parsed.data.email.toLowerCase();
-  const userDoc = await Collections.users(db).findOne({ email });
+  const email = parsed.data.email.trim().toLowerCase();
+  const userDoc = await findUserByEmail(db, email);
   if (!userDoc && parsed.data.purpose === 'reset') {
-    res.json({
-      sent: true,
-      message: 'যদি এই ইমেইল দিয়ে অ্যাকাউন্ট থাকে, তাহলে নতুন OTP পাঠানো হয়েছে।',
-      expiresInSeconds: 300,
-      resendCooldownSeconds: 60,
+    res.status(404).json({
+      error: 'এই ইমেইল ঠিকানা দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি।',
     });
     return;
   }
@@ -252,9 +277,19 @@ export async function resendOtp(req: Request, res: Response): Promise<void> {
     return;
   }
 
+  if (!otpResult.mailSent && !otpResult.devOtp) {
+    res.status(500).json({
+      error: `ইমেইল পাঠানো যায়নি: ${otpResult.mailError || 'SMTP কনফিগারেশন যাচাই করুন।'}`,
+    });
+    return;
+  }
+
   res.json({
     sent: true,
-    message: 'নতুন OTP পাঠানো হয়েছে।',
+    mailSent: otpResult.mailSent,
+    message: otpResult.mailSent
+      ? 'নতুন OTP পাঠানো হয়েছে। ইনবক্স (বা স্প্যাম ফোল্ডার) চেক করুন।'
+      : 'ইমেইল পাঠানো যায়নি (Dev OTP দেখানো হচ্ছে)।',
     expiresInSeconds: otpResult.expiresInSeconds,
     resendCooldownSeconds: otpResult.resendCooldownSeconds,
     ...(otpResult.devOtp ? { devOtp: otpResult.devOtp } : {}),
@@ -303,8 +338,8 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
     return;
   }
 
-  const email = parsed.data.email.toLowerCase();
-  const userDoc = await Collections.users(db).findOne({ email });
+  const email = parsed.data.email.trim().toLowerCase();
+  const userDoc = await findUserByEmail(db, email);
   if (!userDoc) {
     res.status(400).json({ error: 'OTP যাচাই ব্যর্থ হয়েছে।' });
     return;
@@ -317,7 +352,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
   }
 
   await Collections.users(db).updateOne(
-    { email },
+    { _id: userDoc._id },
     { $set: { passwordHash: hashPassword(parsed.data.newPassword), updatedAt: new Date() } }
   );
 

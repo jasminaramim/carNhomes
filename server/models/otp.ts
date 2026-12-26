@@ -31,7 +31,14 @@ export async function issueOtp(
   rawEmail: string,
   purpose: OtpPurpose
 ): Promise<
-  | { ok: true; expiresInSeconds: number; resendCooldownSeconds: number; devOtp?: string }
+  | {
+      ok: true;
+      mailSent: boolean;
+      mailError?: string;
+      expiresInSeconds: number;
+      resendCooldownSeconds: number;
+      devOtp?: string;
+    }
   | { ok: false; retryAfterSeconds: number }
 > {
   const email = rawEmail.trim().toLowerCase();
@@ -74,13 +81,18 @@ export async function issueOtp(
   const mailResult = await sendOtpEmail(email, code, purpose);
   if (mailResult.sent) {
     console.log(`[OTP:${purpose}] Email sent successfully to ${email}`);
-  } else if (!env.isProd) {
-    console.log(`[OTP:${purpose}] Mail fallback (${mailResult.error || 'not configured'}) — ${email} => ${code} (valid 5 min)`);
+  } else {
+    console.error(`[OTP:${purpose}] Failed to send email to ${email}: ${mailResult.error || 'unknown error'}`);
+    if (!env.isProd) {
+      console.log(`[OTP:${purpose}] Dev fallback OTP for ${email} => ${code} (valid 5 min)`);
+    }
   }
 
   // Only return devOtp in local development if email could not be sent
   return {
     ok: true,
+    mailSent: mailResult.sent,
+    ...(mailResult.error ? { mailError: mailResult.error } : {}),
     expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
     resendCooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
     ...(!env.isProd && !mailResult.sent ? { devOtp: code } : {}),
