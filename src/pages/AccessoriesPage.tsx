@@ -14,6 +14,40 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
   const [selectedCategory, setSelectedCategory] = useState('সব');
   const [activeSectionKey, setActiveSectionKey] = useState<string | null>(null);
   const [showAllItems, setShowAllItems] = useState(false);
+
+  const scrollToSection = (id: string) => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  };
+
+  const handleToggleAll = (hasMore: boolean, fromBottom = false) => {
+    if (!hasMore) return;
+    if (showAllItems) {
+      setShowAllItems(false);
+      if (fromBottom) scrollToSection('sec-all-accessories');
+    } else {
+      const hadOtherOpen = activeSectionKey !== null;
+      setActiveSectionKey(null);
+      setShowAllItems(true);
+      if (hadOtherOpen) scrollToSection('sec-all-accessories');
+    }
+  };
+
+  const handleToggleSection = (key: string, hasMoreSec: boolean, fromBottom = false) => {
+    if (!hasMoreSec) return;
+    if (activeSectionKey === key) {
+      setActiveSectionKey(null);
+      if (fromBottom) scrollToSection(`sec-${key}`);
+    } else {
+      const hadOtherOpen = showAllItems || activeSectionKey !== null;
+      setShowAllItems(false);
+      setActiveSectionKey(key);
+      if (hadOtherOpen) scrollToSection(`sec-${key}`);
+    }
+  };
   const [maxPrice, setMaxPrice] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
 
@@ -165,7 +199,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
       ) : (
         <div className="space-y-14">
           {/* First: All Accessories Grid (10 initially with View All / Show Less on top & bottom) */}
-          <section>
+          <section id="sec-all-accessories" className="scroll-mt-28">
             {(() => {
               const hasMore = filtered.length > 10;
               const displayed = showAllItems || !hasMore ? filtered : filtered.slice(0, 10);
@@ -193,10 +227,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                       </button>
                     ) : (
                       <button
-                        onClick={() => {
-                          setShowAllItems((v) => !v);
-                          if (hasMore && !showAllItems) setActiveSectionKey(null);
-                        }}
+                        onClick={() => handleToggleAll(hasMore, false)}
                         className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                       >
                         {hasMore && showAllItems ? 'Show Less' : 'View All Accessories'}
@@ -211,10 +242,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                   </div>
                   <div className="mt-7 flex justify-center">
                     <button
-                      onClick={() => {
-                        setShowAllItems((v) => !v);
-                        if (hasMore && !showAllItems) setActiveSectionKey(null);
-                      }}
+                      onClick={() => handleToggleAll(hasMore, true)}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                     >
                       {hasMore && showAllItems ? 'Show Less' : `View All Accessories (${filtered.length})`}
@@ -255,7 +283,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                 const hasMoreSec = sec.items.length > 8;
                 const visibleItems = isExpanded ? sec.items : sec.items.slice(0, 8);
                 return (
-                  <section key={sec.key} className="pt-8 border-t border-slate-200/80">
+                  <section key={sec.key} id={`sec-${sec.key}`} className="pt-8 border-t border-slate-200/80 scroll-mt-28">
                     <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
                       <div className="min-w-0">
                         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{sec.title}</h2>
@@ -263,17 +291,10 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                       </div>
                       {sec.items.length > 0 && (
                         <button
-                          onClick={() => {
-                            if (isExpanded) {
-                              setActiveSectionKey(null);
-                            } else {
-                              setShowAllItems(false);
-                              setActiveSectionKey(sec.key);
-                            }
-                          }}
+                          onClick={() => handleToggleSection(sec.key, hasMoreSec, false)}
                           className="shrink-0 inline-flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                         >
-                          {isExpanded ? 'Show Less' : `View All (${sec.items.length})`}
+                          {hasMoreSec && isExpanded ? 'Show Less' : `View All (${sec.items.length})`}
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       )}
@@ -300,17 +321,10 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                         </div>
                         <div className="mt-6 flex justify-center">
                           <button
-                            onClick={() => {
-                              if (isExpanded) {
-                                setActiveSectionKey(null);
-                              } else {
-                                setShowAllItems(false);
-                                setActiveSectionKey(sec.key);
-                              }
-                            }}
+                            onClick={() => handleToggleSection(sec.key, hasMoreSec, true)}
                             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                           >
-                            {isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
+                            {hasMoreSec && isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
                             <ArrowRight className="w-4 h-4" />
                           </button>
                         </div>
