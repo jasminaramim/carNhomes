@@ -20,6 +20,10 @@ export interface UserPrivate {
   photoURL?: string;
   role: UserRole;
   status: AccountStatus;
+  sellerApplicationStatus?: 'none' | 'pending' | 'approved' | 'rejected';
+  sellerAge?: number;
+  sellerPhoto?: string;
+  sellerAppliedAt?: Timestamp;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }

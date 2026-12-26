@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import {
   BadgeCheck,
   BarChart3,
+  Bell,
   Check,
   Copy,
   Database,
@@ -201,7 +202,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [linkedinUrl, setLinkedinUrl] = useState('');
   const [tiktokUrl, setTiktokUrl] = useState('');
   const [listingFilter, setListingFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'sold'>('all');
-  const [userFilter, setUserFilter] = useState<'all' | 'seller' | 'customer' | 'admin'>('all');
+  const [userFilter, setUserFilter] = useState<'all' | 'applicants' | 'seller' | 'customer' | 'admin'>('all');
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
@@ -436,6 +437,12 @@ export const AdminDashboardPage: React.FC = () => {
   const rejectedCount = listings.filter((l) => l.status === 'rejected').length;
   const soldCount = listings.filter((l) => l.status === 'sold').length;
   const sellersCount = users.filter((u) => u.role === 'seller').length;
+  const applicantsCount = users.filter((u) => u.sellerApplicationStatus === 'pending').length;
+  const pendingPaymentsCount = orders.filter((o) => o.paymentStatus === 'pending_verification').length;
+  const pendingAccessoriesCount = accessories.filter((a) => !a.active).length;
+  const newInquiriesCount = inquiries.filter((i) => i.status === 'new').length;
+  const totalPendingUpdates =
+    applicantsCount + pendingCount + pendingPaymentsCount + pendingAccessoriesCount + newInquiriesCount;
   const totalOrderValue = orders.reduce((sum, o) => sum + (o.orderStatus === 'cancelled' ? 0 : o.total), 0);
   const deliveredRevenue = orders
     .filter((o) => o.orderStatus === 'delivered')
@@ -662,6 +669,109 @@ export const AdminDashboardPage: React.FC = () => {
               className="w-full h-auto rounded-xl lg:rounded-2xl object-contain block"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Live Pending Updates & Notifications Bar */}
+      <div
+        className={`rounded-2xl border p-3.5 sm:p-4 shadow-xs ${
+          totalPendingUpdates > 0
+            ? 'bg-gradient-to-r from-amber-50 via-orange-50/70 to-white border-amber-200'
+            : 'bg-[#edf8f1] border-[#cce7d7]'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                totalPendingUpdates > 0
+                  ? 'bg-[#e58524] text-white shadow-xs'
+                  : 'bg-[#0f7640] text-white'
+              }`}
+            >
+              {totalPendingUpdates > 0 ? <Bell className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                {totalPendingUpdates > 0 ? (
+                  <>
+                    <span>নতুন আপডেট ও পেন্ডিং কাজ</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#e58524] text-white text-[10.5px] font-bold tabular-nums">
+                      {totalPendingUpdates} টি
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[#0c5e33]">সব কাজ আপ-টু-ডেট — কোনো পেন্ডিং আপডেট নেই</span>
+                )}
+              </p>
+              {totalPendingUpdates > 0 && (
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  যেকোনো নোটিফিকেশনে ক্লিক করলে সরাসরি সেই সেকশনে চলে যাবেন।
+                </p>
+              )}
+            </div>
+          </div>
+
+          {totalPendingUpdates > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {applicantsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserFilter('applicants');
+                    setTab('users');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-[11px] font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <Users className="w-3.5 h-3.5 text-[#e58524]" />
+                  বিক্রেতা আবেদন ({applicantsCount})
+                </button>
+              )}
+              {pendingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setListingFilter('pending');
+                    setTab('listings');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-emerald-300 text-[#0c5e33] hover:bg-[#edf8f1] text-[11px] font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <BadgeCheck className="w-3.5 h-3.5 text-[#0f7640]" />
+                  পেন্ডিং বিজ্ঞাপন ({pendingCount})
+                </button>
+              )}
+              {pendingPaymentsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('orders')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-pink-300 text-[#b30f57] hover:bg-pink-50 text-[11px] font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <ShoppingCart className="w-3.5 h-3.5 text-[#e2136e]" />
+                  পেমেন্ট যাচাই ({pendingPaymentsCount})
+                </button>
+              )}
+              {pendingAccessoriesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('accessories')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-purple-300 text-purple-800 hover:bg-purple-50 text-[11px] font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <Package className="w-3.5 h-3.5 text-purple-600" />
+                  এক্সেসরিজ ({pendingAccessoriesCount})
+                </button>
+              )}
+              {newInquiriesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('inquiries')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-sky-300 text-sky-800 hover:bg-sky-50 text-[11px] font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
+                  নতুন বার্তা ({newInquiriesCount})
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1394,13 +1504,36 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {tab === 'users' && (() => {
-        const filteredUsers = userFilter === 'all' ? users : users.filter((u) => u.role === userFilter);
-  return (
+        const getTs = (val: unknown): number => {
+          if (!val) return 0;
+          if (typeof val === 'string' || typeof val === 'number') return new Date(val).getTime() || 0;
+          const maybe = val as { toMillis?: () => number; seconds?: number };
+          if (typeof maybe.toMillis === 'function') return maybe.toMillis();
+          if (typeof maybe.seconds === 'number') return maybe.seconds * 1000;
+          return 0;
+        };
+        const baseUsers =
+          userFilter === 'all'
+            ? users
+            : userFilter === 'applicants'
+              ? users.filter((u) => u.sellerApplicationStatus === 'pending')
+              : users.filter((u) => u.role === userFilter);
+        // Always pin pending seller applicants at the very top (newest first)
+        const filteredUsers = [...baseUsers].sort((a, b) => {
+          const aPend = a.sellerApplicationStatus === 'pending' ? 1 : 0;
+          const bPend = b.sellerApplicationStatus === 'pending' ? 1 : 0;
+          if (aPend !== bPend) return bPend - aPend;
+          const aTime = getTs(a.sellerAppliedAt || a.updatedAt || a.createdAt);
+          const bTime = getTs(b.sellerAppliedAt || b.updatedAt || b.createdAt);
+          return bTime - aTime;
+        });
+        return (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
                   { id: 'all', label: `সকল (${users.length})` },
+                  { id: 'applicants', label: `আবেদনকারী (${applicantsCount})` },
                   { id: 'seller', label: `বিক্রেতা (${sellersCount})` },
                   { id: 'customer', label: `ক্রেতা (${users.filter((u) => u.role === 'customer').length})` },
                   { id: 'admin', label: `অ্যাডমিন (${users.filter((u) => u.role === 'admin').length})` },
@@ -1412,7 +1545,9 @@ export const AdminDashboardPage: React.FC = () => {
                   onClick={() => setUserFilter(f.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                     userFilter === f.id
-                      ? 'bg-[#0f7640] text-white shadow-xs'
+                      ? f.id === 'applicants'
+                        ? 'bg-[#e58524] text-white shadow-xs'
+                        : 'bg-[#0f7640] text-white shadow-xs'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -1421,65 +1556,213 @@ export const AdminDashboardPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">ব্যবহারকারী</th>
-                    <th className="px-4 py-3 font-medium">ভূমিকা</th>
-                    <th className="px-4 py-3 font-medium">অ্যাকাউন্ট অবস্থা</th>
-                    <th className="px-4 py-3 font-medium">যাচাইকৃত বিক্রেতা</th>
-                    <th className="px-4 py-3 font-medium text-right">পদক্ষেপ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
-                        এই ফিল্টারে কোনো ব্যবহারকারী পাওয়া যায়নি।
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredUsers.map((u) => {
-                      const isVerified = Boolean(pubProfiles[u.uid]?.verifiedSeller);
-  return (
-                        <tr key={u.uid}>
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-slate-900">{u.displayName}</p>
-                            <p className="text-xs text-slate-500">{u.email}</p>
-                          </td>
-                          <td className="px-4 py-3">{ROLE_BN[u.role] || u.role}</td>
-                          <td className="px-4 py-3">{u.status === 'active' ? 'সক্রিয়' : 'স্থগিত'}</td>
-                          <td className="px-4 py-3">{isVerified ? 'হ্যাঁ' : 'না'}</td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                            <button
-                              onClick={async () => {
-                                await adminUpdateUser(u.uid, { verifiedSeller: !isVerified });
-                                await loadAll();
-                              }}
-                              className="text-xs font-medium text-[#0f7640] hover:underline cursor-pointer"
+            {filteredUsers.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                এই ফিল্টারে কোনো ব্যবহারকারী পাওয়া যায়নি।
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+                {filteredUsers.map((u) => {
+                  const isVerified = Boolean(pubProfiles[u.uid]?.verifiedSeller);
+                  const isPendingSeller = u.sellerApplicationStatus === 'pending';
+                  const initials = (u.displayName || u.email || 'U').trim().charAt(0).toUpperCase();
+                  return (
+                    <div
+                      key={u.uid}
+                      className={`rounded-2xl border p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 shadow-xs hover:shadow-md transition-all min-w-0 ${
+                        isPendingSeller
+                          ? 'bg-amber-50/50 border-amber-300'
+                          : 'bg-white border-slate-200 hover:border-[#0f7640]/35'
+                      }`}
+                    >
+                      <div className="space-y-2 min-w-0">
+                        {/* Avatar & Status */}
+                        <div className="flex items-start justify-between gap-1.5">
+                          {u.sellerPhoto ? (
+                            <a
+                              href={u.sellerPhoto}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="shrink-0"
+                              title="ছবি বড় করে দেখুন"
                             >
-                              {isVerified ? 'ভেরিফিকেশন সরান' : 'বিক্রেতা যাচাই করুন'}
-                            </button>
+                              <img
+                                src={u.sellerPhoto}
+                                alt={u.displayName}
+                                className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                              />
+                            </a>
+                          ) : (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
+                                u.role === 'admin'
+                                  ? 'bg-[#0c2317] text-amber-300'
+                                  : u.role === 'seller'
+                                    ? 'bg-[#e8f5ee] text-[#0f7640]'
+                                    : 'bg-slate-100 text-slate-700'
+                              }`}
+                            >
+                              {initials}
+                            </div>
+                          )}
+
+                          <div className="flex flex-col items-end gap-1 min-w-0">
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold whitespace-nowrap ${
+                                u.status === 'active'
+                                  ? 'bg-[#edf8f1] text-[#0f7640]'
+                                  : 'bg-red-50 text-red-600'
+                              }`}
+                            >
+                              {u.status === 'active' ? 'সক্রিয়' : 'স্থগিত'}
+                            </span>
+                            {isVerified && (
+                              <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#0f7640] whitespace-nowrap">
+                                <BadgeCheck className="w-3 h-3" />
+                                যাচাইকৃত
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* User Info */}
+                        <div className="min-w-0">
+                          <h3 className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
+                            {u.displayName}
+                            {u.sellerAge ? (
+                              <span className="text-[10px] font-normal text-slate-500 ml-1">
+                                ({u.sellerAge})
+                              </span>
+                            ) : null}
+                          </h3>
+                          <p className="text-[10.5px] text-slate-500 truncate">{u.email}</p>
+                          {u.businessName && (
+                            <p className="text-[10.5px] font-medium text-slate-700 mt-1 truncate">
+                              {u.businessName}
+                            </p>
+                          )}
+                          {(u.phone || u.city) && (
+                            <p className="text-[10px] text-slate-500 truncate">
+                              {u.phone || ''}
+                              {u.phone && u.city ? ' · ' : ''}
+                              {u.city || ''}
+                            </p>
+                          )}
+                          {isPendingSeller && (
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-bold">
+                              আবেদন অপেক্ষমাণ
+                            </span>
+                          )}
+                          {u.address && isPendingSeller && (
+                            <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">
+                              ঠিকানা: {u.address}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Role Dropdown */}
+                        <select
+                          value={u.role}
+                          onChange={async (e) => {
+                            const nextRole = e.target.value as 'customer' | 'seller' | 'admin';
+                            await adminUpdateUser(u.uid, {
+                              role: nextRole,
+                              ...(nextRole === 'seller'
+                                ? { sellerApplicationStatus: 'approved', verifiedSeller: true }
+                                : {}),
+                            });
+                            notify(`${u.displayName}-এর রোল আপডেট হয়েছে: ${ROLE_BN[nextRole]}`, 'success');
+                            await loadAll();
+                          }}
+                          className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold cursor-pointer"
+                        >
+                          <option value="customer">ক্রেতা</option>
+                          <option value="seller">বিক্রেতা</option>
+                          <option value="admin">অ্যাডমিন</option>
+                        </select>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                        {isPendingSeller && (
+                          <div className="grid grid-cols-2 gap-1">
                             <button
+                              type="button"
                               onClick={async () => {
                                 await adminUpdateUser(u.uid, {
-                                  status: u.status === 'active' ? 'suspended' : 'active',
+                                  role: 'seller',
+                                  verifiedSeller: true,
+                                  sellerApplicationStatus: 'approved',
                                 });
+                                notify(`${u.displayName} এখন যাচাইকৃত বিক্রেতা!`, 'success');
                                 await loadAll();
                               }}
-                              className="text-xs font-medium text-amber-700 hover:underline cursor-pointer"
+                              className="py-1.5 px-1.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
                             >
-                              {u.status === 'active' ? 'স্থগিত করুন' : 'সক্রিয় করুন'}
+                              ✓ অনুমোদন
                             </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await adminUpdateUser(u.uid, { sellerApplicationStatus: 'rejected' });
+                                notify('বিক্রেতা আবেদন বাতিল করা হয়েছে।', 'info');
+                                await loadAll();
+                              }}
+                              className="py-1.5 px-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10px] font-semibold cursor-pointer whitespace-nowrap"
+                            >
+                              বাতিল
+                            </button>
+                          </div>
+                        )}
+
+                        {!isPendingSeller && u.role === 'customer' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminUpdateUser(u.uid, {
+                                role: 'seller',
+                                verifiedSeller: true,
+                                sellerApplicationStatus: 'approved',
+                              });
+                              notify(`${u.displayName}-কে বিক্রেতা বানানো হয়েছে!`, 'success');
+                              await loadAll();
+                            }}
+                            className="w-full py-1.5 px-2 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            বিক্রেতা বানান
+                          </button>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-1">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminUpdateUser(u.uid, { verifiedSeller: !isVerified });
+                              await loadAll();
+                            }}
+                            className="py-1 px-1 rounded-lg bg-[#edf8f1] hover:bg-[#daf0e2] text-[#0f7640] text-[10px] font-semibold cursor-pointer truncate"
+                          >
+                            {isVerified ? 'আনভেরিফাই' : 'যাচাই'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminUpdateUser(u.uid, {
+                                status: u.status === 'active' ? 'suspended' : 'active',
+                              });
+                              await loadAll();
+                            }}
+                            className="py-1 px-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-semibold cursor-pointer truncate"
+                          >
+                            {u.status === 'active' ? 'স্থগিত' : 'সক্রিয়'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
       })()}

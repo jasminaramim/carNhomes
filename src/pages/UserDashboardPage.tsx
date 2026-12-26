@@ -6,15 +6,19 @@ import {
   ShieldCheck,
   Store,
   Trash2,
+  Upload,
   User,
+  X,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import {
+  applyAsSeller,
   cancelOwnOrder,
   fetchOrderItems,
   fetchUserOrders,
   removeFromWishlist,
   updateUserProfile,
+  uploadLocalImage,
 } from '../lib/firestoreApi';
 import { OrderItem, OrderRecord } from '../types/marketplace';
 import { formatBDT, formatTimestamp, parseFirestoreError } from '../lib/validation';
@@ -47,8 +51,12 @@ export const UserDashboardPage: React.FC = () => {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [businessName, setBusinessName] = useState('');
-  const [role, setRole] = useState<'customer' | 'seller'>('customer');
   const [saving, setSaving] = useState(false);
+  const [applyingSeller, setApplyingSeller] = useState(false);
+  const [sellerModalOpen, setSellerModalOpen] = useState(false);
+  const [appAge, setAppAge] = useState('');
+  const [appPhoto, setAppPhoto] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderItemsMap, setOrderItemsMap] = useState<Record<string, OrderItem[]>>({});
@@ -61,7 +69,8 @@ export const UserDashboardPage: React.FC = () => {
       setAddress(profile.address || '');
       setCity(profile.city || '');
       setBusinessName(profile.businessName || '');
-      setRole(profile.role === 'seller' ? 'seller' : 'customer');
+      if (profile.sellerAge) setAppAge(String(profile.sellerAge));
+      if (profile.sellerPhoto) setAppPhoto(profile.sellerPhoto);
     }
   }, [profile]);
 
@@ -111,7 +120,6 @@ export const UserDashboardPage: React.FC = () => {
         address,
         city,
         businessName,
-        role: isAdmin ? undefined : role,
       });
       await refreshProfile();
       notify('প্রোফাইল সফলভাবে আপডেট হয়েছে।', 'success');
@@ -182,6 +190,66 @@ export const UserDashboardPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Customer-Only Seller Verification Callout Banner */}
+      {!isAdmin && profile?.role === 'customer' && (
+        <div
+          className={`mb-6 rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs ${
+            profile.sellerApplicationStatus === 'pending'
+              ? 'bg-amber-50 border-amber-200'
+              : 'bg-gradient-to-r from-[#0c2317] via-[#0f3823] to-[#0f7640] border-emerald-900/40 text-white'
+          }`}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                profile.sellerApplicationStatus === 'pending'
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-white/15 text-amber-300'
+              }`}
+            >
+              <Store className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2
+                className={`text-sm sm:text-base font-bold ${
+                  profile.sellerApplicationStatus === 'pending' ? 'text-amber-900' : 'text-white'
+                }`}
+              >
+                {profile.sellerApplicationStatus === 'pending'
+                  ? 'আপনার বিক্রেতা আবেদন যাচাই চলছে'
+                  : 'আপনি কি বিক্রেতা (Seller) হতে চান?'}
+              </h2>
+              <p
+                className={`text-xs mt-0.5 leading-relaxed ${
+                  profile.sellerApplicationStatus === 'pending' ? 'text-amber-800' : 'text-emerald-100/90'
+                }`}
+              >
+                {profile.sellerApplicationStatus === 'pending'
+                  ? 'অ্যাডমিন আপনার নাম, বয়স, দোকান, ঠিকানা ও ছবি যাচাই করে অনুমোদন দিলেই আপনি বিক্রেতা হয়ে যাবেন।'
+                  : profile.sellerApplicationStatus === 'rejected'
+                    ? 'আগের আবেদনটি বাতিল হয়েছে। সঠিক তথ্য ও ছবি দিয়ে আবার আবেদন করুন।'
+                    : 'নাম, বয়স, দোকানের নাম, লোকেশন, ফোন, ঠিকানা ও ছবি দিয়ে আবেদন করুন—অ্যাডমিন যাচাই করে অনুমোদন দেবেন।'}
+              </p>
+            </div>
+          </div>
+
+          {profile.sellerApplicationStatus === 'pending' ? (
+            <span className="self-start sm:self-center px-3.5 py-1.5 rounded-full bg-amber-200 text-amber-900 text-xs font-bold whitespace-nowrap shrink-0">
+              অপেক্ষমাণ
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSellerModalOpen(true)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#e58524] hover:bg-[#cf7215] text-white text-xs sm:text-sm font-bold shadow cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Store className="w-4 h-4" />
+              বিক্রেতা হতে আবেদন করুন
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 mb-6 pb-3">
@@ -269,17 +337,40 @@ export const UserDashboardPage: React.FC = () => {
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
             />
           </div>
-          {!isAdmin && (
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">অ্যাকাউন্টের ধরন (মোড)</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as 'customer' | 'seller')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white"
-              >
-                <option value="customer">ক্রেতা (দেখুন, কিনুন ও সেভ করুন)</option>
-                <option value="seller">বিক্রেতা (বিজ্ঞাপন দিন ও ক্রেতার বার্তা দেখুন)</option>
-              </select>
+          {!isAdmin && profile?.role === 'customer' && (
+            <div className="rounded-xl border border-[#cce7d7] bg-[#f2faf5] p-4 space-y-2.5">
+              {profile.sellerApplicationStatus === 'pending' ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-amber-800">বিক্রেতা হওয়ার আবেদন যাচাই চলছে</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      অ্যাডমিন আপনার আবেদন যাচাই করে অনুমোদন দিলেই আপনার বিক্রেতা ড্যাশবোর্ড চালু হয়ে যাবে।
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                    অপেক্ষমাণ
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">বিক্রেতা হিসেবে বিক্রি করতে চান?</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {profile.sellerApplicationStatus === 'rejected'
+                        ? 'আপনার আগের আবেদনটি বাতিল হয়েছিল। তথ্য আপডেট করে আবার আবেদন করুন।'
+                        : 'উপরে দোকান/ব্যবসার নাম, ফোন ও শহর দিয়ে আবেদন করুন—অ্যাডমিন যাচাই করে অনুমোদন দেবেন।'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSellerModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#e58524] hover:bg-[#cf7215] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Store className="w-3.5 h-3.5" />
+                    বিক্রেতা হিসেবে আবেদন করুন
+                  </button>
+                </div>
+              )}
             </div>
           )}
           <div className="pt-2">
@@ -424,6 +515,187 @@ export const UserDashboardPage: React.FC = () => {
               </div>
             ))
           )}
+        </div>
+      )}
+      {/* Seller Verification Application Modal */}
+      {sellerModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            onClick={() => !applyingSeller && setSellerModalOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl">
+            <div className="sticky top-0 bg-gradient-to-r from-[#0c2317] to-[#0f7640] text-white px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold">বিক্রেতা (Seller) হওয়ার আবেদন</h3>
+                <p className="text-[11px] text-emerald-100 mt-0.5">
+                  সঠিক তথ্য ও ছবি দিন—অ্যাডমিন যাচাই করে অনুমোদন দেবেন।
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={applyingSeller}
+                onClick={() => setSellerModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setApplyingSeller(true);
+                try {
+                  await applyAsSeller({
+                    displayName: displayName.trim(),
+                    age: Number(appAge),
+                    businessName: businessName.trim(),
+                    city: city.trim() || 'Dhaka',
+                    phone: phone.trim(),
+                    address: address.trim(),
+                    photo: appPhoto || undefined,
+                  });
+                  await refreshProfile();
+                  setSellerModalOpen(false);
+                  notify('আপনার আবেদন সফলভাবে অ্যাডমিনের কাছে পাঠানো হয়েছে!', 'success');
+                } catch (err) {
+                  notify(parseFirestoreError(err), 'error');
+                } finally {
+                  setApplyingSeller(false);
+                }
+              }}
+              className="p-5 space-y-3.5"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">পূর্ণ নাম *</label>
+                  <input
+                    required
+                    minLength={2}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="আপনার পূর্ণ নাম"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">বয়স *</label>
+                  <input
+                    required
+                    type="number"
+                    min={18}
+                    max={100}
+                    value={appAge}
+                    onChange={(e) => setAppAge(e.target.value)}
+                    placeholder="যেমন: ২৫"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">দোকান / ব্যবসার নাম *</label>
+                <input
+                  required
+                  minLength={2}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="যেমন: Rahim Motors"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">লোকেশন / শহর *</label>
+                  <input
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="যেমন: Dhaka, Mirpur"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">মোবাইল নম্বর *</label>
+                  <input
+                    required
+                    type="tel"
+                    minLength={7}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">পূর্ণ ঠিকানা *</label>
+                <input
+                  required
+                  minLength={5}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="বাসা, রোড, ব্লক / বাজার"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">আপনার বা দোকানের ছবি</label>
+                <div className="flex items-center gap-3">
+                  {appPhoto ? (
+                    <img
+                      src={appPhoto}
+                      alt="Applicant"
+                      className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
+                      <User className="w-6 h-6" />
+                    </div>
+                  )}
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#0f7640] text-[#0f7640] hover:bg-[#edf8f1] text-xs font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingPhoto ? 'আপলোড হচ্ছে...' : appPhoto ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingPhoto}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingPhoto(true);
+                        try {
+                          const url = await uploadLocalImage(file);
+                          setAppPhoto(url);
+                          notify('ছবি আপলোড হয়েছে!', 'success');
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setUploadingPhoto(false);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={applyingSeller || uploadingPhoto}
+                className="w-full py-2.5 rounded-xl bg-[#0f7640] hover:bg-[#0c5e33] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+              >
+                {applyingSeller ? 'আবেদন পাঠানো হচ্ছে...' : 'আবেদন জমা দিন'}
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import {
+  applyAsSeller,
   createListing,
   deleteAccessory,
   deleteListing,
@@ -69,7 +70,11 @@ const CAT_BN: Record<string, string> = {
 };
 
 export const SellerDashboardPage: React.FC = () => {
-  const { user, profile, navigate, notify, logout, route } = useApp();
+  const { user, profile, isAdmin, refreshProfile, navigate, notify, logout, route } = useApp();
+  const [applyShopName, setApplyShopName] = useState(profile?.businessName || '');
+  const [applyPhone, setApplyPhone] = useState(profile?.phone || '');
+  const [applyCity, setApplyCity] = useState(profile?.city || 'Dhaka');
+  const [applyBusy, setApplyBusy] = useState(false);
   const [tab, setTab] = useState<'listings' | 'accessories' | 'inquiries'>('listings');
   const [statusFilter, setStatusFilter] = useState<'all' | ListingStatus>('all');
   const [listings, setListings] = useState<ListingItem[]>([]);
@@ -399,8 +404,107 @@ export const SellerDashboardPage: React.FC = () => {
           onClick={() => navigate('/auth')}
           className="px-5 py-2.5 rounded-lg bg-[#0f7640] text-white text-sm font-semibold cursor-pointer"
         >
-          বিক্রেতা হিসেবে লগইন করুন
+          লগইন করুন
         </button>
+      </div>
+    );
+  }
+
+  // Require approved seller or admin role
+  if (!isAdmin && profile?.role !== 'seller') {
+    const isPending = profile?.sellerApplicationStatus === 'pending';
+    return (
+      <div className="max-w-xl mx-auto px-4 py-14 sm:py-20">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="text-center space-y-2">
+            <div className={`w-12 h-12 mx-auto rounded-2xl flex items-center justify-center ${isPending ? 'bg-amber-50 text-amber-600' : 'bg-[#e8f5ee] text-[#0f7640]'}`}>
+              {isPending ? <Clock className="w-6 h-6" /> : <Store className="w-6 h-6" />}
+            </div>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {isPending ? 'আপনার আবেদন যাচাই চলছে' : 'বিক্রেতা হিসেবে আবেদন করুন'}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {isPending
+                ? 'অ্যাডমিন আপনার তথ্য যাচাই করে অনুমোদন দিলেই বিক্রেতা ড্যাশবোর্ড চালু হবে এবং আপনি বিজ্ঞাপন দিতে পারবেন।'
+                : 'বিজ্ঞাপন পোস্ট করতে হলে আগে বিক্রেতা হিসেবে আবেদন করুন। অ্যাডমিন যাচাই করে আপনাকে বিক্রেতা হিসেবে অনুমোদন দেবেন।'}
+            </p>
+          </div>
+
+          {!isPending && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setApplyBusy(true);
+                try {
+                  await applyAsSeller({
+                    businessName: applyShopName.trim(),
+                    phone: applyPhone.trim(),
+                    city: applyCity.trim() || 'Dhaka',
+                  });
+                  await refreshProfile();
+                  notify('বিক্রেতা হওয়ার আবেদন সফলভাবে পাঠানো হয়েছে!', 'success');
+                } catch (err) {
+                  notify(parseFirestoreError(err), 'error');
+                } finally {
+                  setApplyBusy(false);
+                }
+              }}
+              className="space-y-3.5"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">দোকান বা ব্যবসার নাম *</label>
+                <input
+                  required
+                  minLength={2}
+                  value={applyShopName}
+                  onChange={(e) => setApplyShopName(e.target.value)}
+                  placeholder="যেমন: Rahim Motors"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">মোবাইল নম্বর *</label>
+                  <input
+                    required
+                    minLength={7}
+                    type="tel"
+                    value={applyPhone}
+                    onChange={(e) => setApplyPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">শহর / এলাকা *</label>
+                  <input
+                    required
+                    value={applyCity}
+                    onChange={(e) => setApplyCity(e.target.value)}
+                    placeholder="Dhaka"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={applyBusy}
+                className="w-full py-2.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+              >
+                {applyBusy ? 'পাঠানো হচ্ছে...' : 'আবেদন জমা দিন'}
+              </button>
+            </form>
+          )}
+
+          <div className="text-center pt-1">
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="text-xs font-semibold text-[#0f7640] hover:underline cursor-pointer"
+            >
+              আমার অ্যাকাউন্টে ফিরে যান
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

@@ -426,9 +426,29 @@ export async function fetchAllPublicProfiles(): Promise<Record<string, PublicPro
   }
 }
 
+export async function applyAsSeller(payload: {
+  displayName?: string;
+  age?: number;
+  businessName: string;
+  phone: string;
+  city: string;
+  address?: string;
+  photo?: string;
+}): Promise<{ applied: boolean; sellerApplicationStatus: 'pending' }> {
+  return apiFetch<{ applied: boolean; sellerApplicationStatus: 'pending' }>('/api/users/apply-seller', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function adminUpdateUser(
   uid: string,
-  updates: { status?: 'active' | 'suspended'; role?: UserRole; verifiedSeller?: boolean }
+  updates: {
+    status?: 'active' | 'suspended';
+    role?: UserRole;
+    verifiedSeller?: boolean;
+    sellerApplicationStatus?: 'none' | 'pending' | 'approved' | 'rejected';
+  }
 ): Promise<void> {
   if (await isMongoActive()) {
     await apiFetch(`/api/users/${encodeURIComponent(uid)}`, {
