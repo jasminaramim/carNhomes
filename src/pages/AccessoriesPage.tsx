@@ -209,20 +209,18 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                       <AccessoryCard key={product.id} product={product} />
                     ))}
                   </div>
-                  {hasMore && (
-                    <div className="mt-7 flex justify-center">
-                      <button
-                        onClick={() => {
-                          setShowAllItems((v) => !v);
-                          if (!showAllItems) setActiveSectionKey(null);
-                        }}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
-                      >
-                        {showAllItems ? 'Show Less' : `View All Accessories (${filtered.length})`}
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                  <div className="mt-7 flex justify-center">
+                    <button
+                      onClick={() => {
+                        setShowAllItems((v) => !v);
+                        if (hasMore && !showAllItems) setActiveSectionKey(null);
+                      }}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                    >
+                      {hasMore && showAllItems ? 'Show Less' : `View All Accessories (${filtered.length})`}
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </>
               );
             })()}
@@ -300,24 +298,22 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                             <AccessoryCard key={`${sec.key}-${product.id}`} product={product} />
                           ))}
                         </div>
-                        {hasMoreSec && (
-                          <div className="mt-6 flex justify-center">
-                            <button
-                              onClick={() => {
-                            if (isExpanded) {
-                              setActiveSectionKey(null);
-                            } else {
-                              setShowAllItems(false);
-                              setActiveSectionKey(sec.key);
-                            }
-                          }}
-                              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
-                            >
-                              {isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
-                              <ArrowRight className="w-4 h-4" />
-                            </button>
-                          </div>
-                        )}
+                        <div className="mt-6 flex justify-center">
+                          <button
+                            onClick={() => {
+                              if (isExpanded) {
+                                setActiveSectionKey(null);
+                              } else {
+                                setShowAllItems(false);
+                                setActiveSectionKey(sec.key);
+                              }
+                            }}
+                            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                          >
+                            {isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
                       </>
                     )}
                   </section>
