@@ -39,6 +39,7 @@ import {
 import { ListingCard } from '../components/ListingCard';
 import { AccessoryCard } from '../components/AccessoryCard';
 import { ReviewModal } from '../components/ReviewModal';
+import { FaqSection } from '../components/FaqSection';
 import { SafeImage } from '../components/SafeImage';
 
 export const HomePage: React.FC = () => {
@@ -789,6 +790,9 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Bilingual Editorial FAQ Section */}
+      <FaqSection />
 
       {/* Bottom CTA Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">

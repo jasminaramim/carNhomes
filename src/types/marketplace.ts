@@ -239,3 +239,16 @@ export interface VideoRecord {
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
+
+export interface FaqRecord {
+  id: string;
+  questionBn: string;
+  answerBn: string;
+  questionEn: string;
+  answerEn: string;
+  category?: string;
+  sortOrder: number;
+  active: boolean;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}

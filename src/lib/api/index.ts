@@ -12,3 +12,4 @@ export * from './reviews.api';
 export * from './inquiries.api';
 export * from './videos.api';
 export * from './media.api';
+export * from './faqs.api';

@@ -7,6 +7,7 @@ import {
   Copy,
   Database,
   Eye,
+  HelpCircle,
   Layers,
   MessageSquare,
   Package,
@@ -79,6 +80,7 @@ import {
   parseFirestoreError,
   STUDIO_IMAGES,
 } from '../lib/validation';
+import { AdminFaqManager } from '../components/AdminFaqManager';
 
 type AdminTab =
   | 'overview'
@@ -89,6 +91,7 @@ type AdminTab =
   | 'categories'
   | 'reviews'
   | 'videos'
+  | 'faqs'
   | 'inquiries'
   | 'reports'
   | 'settings';
@@ -463,6 +466,7 @@ export const AdminDashboardPage: React.FC = () => {
     { id: 'users', label: 'ব্যবহারকারী ও বিক্রেতা', icon: Users },
     { id: 'categories', label: 'ক্যাটাগরি', icon: Database },
     { id: 'videos', label: `ভিডিও (${videos.length})`, icon: Video },
+    { id: 'faqs', label: 'FAQ', icon: HelpCircle },
     { id: 'reviews', label: 'রিভিউ', icon: Star },
     { id: 'inquiries', label: 'বার্তাসমূহ', icon: MessageSquare },
     { id: 'reports', label: 'রিপোর্ট', icon: BarChart3 },
@@ -2654,6 +2658,8 @@ export const AdminDashboardPage: React.FC = () => {
           </button>
         </form>
       )}
+
+      {tab === 'faqs' && <AdminFaqManager notify={notify} />}
     </div>
   );
 };

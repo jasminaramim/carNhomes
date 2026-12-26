@@ -13,6 +13,7 @@ import inquiryRoutes from './inquiry.routes.ts';
 import userRoutes from './user.routes.ts';
 import videoRoutes from './video.routes.ts';
 import mediaRoutes from './media.routes.ts';
+import faqRoutes from './faq.routes.ts';
 
 const apiRouter = Router();
 
@@ -31,5 +32,6 @@ apiRouter.use('/inquiries', inquiryRoutes);
 apiRouter.use('/', userRoutes);
 apiRouter.use('/videos', videoRoutes);
 apiRouter.use('/media', mediaRoutes);
+apiRouter.use('/faqs', faqRoutes);
 
 export default apiRouter;

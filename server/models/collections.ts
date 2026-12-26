@@ -14,6 +14,7 @@ export const Collections = {
   reviews: (db: Db) => db.collection('reviews'),
   inquiries: (db: Db) => db.collection('inquiries'),
   videos: (db: Db) => db.collection('videos'),
+  faqs: (db: Db) => db.collection('faqs'),
 };
 
 export function getActiveDb(): Db | null {
