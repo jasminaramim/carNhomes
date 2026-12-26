@@ -215,40 +215,10 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                 },
               ];
 
-              if (activeSectionKey) {
-                const focused = accSections.find((s) => s.key === activeSectionKey);
-                if (focused) {
-                  return (
-                    <section className="pt-4">
-                      <button
-                        onClick={() => {
-                          setActiveSectionKey(null);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f7640] hover:underline mb-4 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to All Accessories
-                      </button>
-                      <div className="mb-5">
-                        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">{focused.title}</h2>
-                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                          {focused.subtitle} · {focused.items.length} Products
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                        {focused.items.map((product) => (
-                          <AccessoryCard key={`${focused.key}-full-${product.id}`} product={product} />
-                        ))}
-                      </div>
-                    </section>
-                  );
-                }
-              }
-
               return accSections.map((sec) => {
+                const isExpanded = activeSectionKey === sec.key;
                 const hasMoreSec = sec.items.length > 8;
-                const visibleItems = sec.items.slice(0, 8);
+                const visibleItems = isExpanded ? sec.items : sec.items.slice(0, 8);
                 return (
                   <section key={sec.key} className="pt-8 border-t border-slate-200/80">
                     <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
@@ -258,13 +228,10 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                       </div>
                       {sec.items.length > 0 && (
                         <button
-                          onClick={() => {
-                            setActiveSectionKey(sec.key);
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
+                          onClick={() => setActiveSectionKey(isExpanded ? null : sec.key)}
                           className="shrink-0 inline-flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                         >
-                          View All ({sec.items.length})
+                          {isExpanded ? 'Show Less' : `View All (${sec.items.length})`}
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       )}
@@ -292,13 +259,10 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                         {hasMoreSec && (
                           <div className="mt-6 flex justify-center">
                             <button
-                              onClick={() => {
-                                setActiveSectionKey(sec.key);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
+                              onClick={() => setActiveSectionKey(isExpanded ? null : sec.key)}
                               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                             >
-                              View All {sec.title} ({sec.items.length})
+                              {isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
                               <ArrowRight className="w-4 h-4" />
                             </button>
                           </div>
