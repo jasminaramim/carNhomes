@@ -619,19 +619,63 @@ export async function fetchCategories(includeInactive = false, section?: string)
   }
 }
 
-export async function uploadLocalImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('শুধুমাত্র ছবি ফাইল (JPG, PNG, WebP, GIF) আপলোড করা যাবে।');
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error('ছবির সাইজ সর্বোচ্চ ৫ MB হতে পারে।');
-  }
-  const dataUrl = await new Promise<string>((resolve, reject) => {
+const ACCEPTED_IMAGE_EXTENSIONS = /\.(jpe?g|jfif|pjpeg|png|webp|gif|avif|heic|heif|bmp|tiff?)$/i;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('ছবি পড়তে সমস্যা হয়েছে।'));
     reader.readAsDataURL(file);
   });
+}
+
+async function compressLargeImageIfNeeded(file: File): Promise<string> {
+  const isHeic = /\.(heic|heif)$/i.test(file.name) || /^image\/(heic|heif)/i.test(file.type);
+  if (isHeic || file.type === 'image/gif' || file.size <= 2.8 * 1024 * 1024) {
+    return readFileAsDataUrl(file);
+  }
+  try {
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('decode_failed'));
+        el.src = imgUrl;
+      });
+      const maxDim = 1920;
+      let { naturalWidth: w, naturalHeight: h } = img;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return readFileAsDataUrl(file);
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', 0.86);
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  } catch {
+    return readFileAsDataUrl(file);
+  }
+}
+
+export async function uploadLocalImage(file: File): Promise<string> {
+  const hasImageMime = Boolean(file.type && file.type.toLowerCase().startsWith('image/'));
+  const hasImageExt = ACCEPTED_IMAGE_EXTENSIONS.test(file.name || '');
+  if (!hasImageMime && !hasImageExt) {
+    throw new Error('শুধুমাত্র ছবি ফাইল (JPG, PNG, WebP, GIF, AVIF, HEIC/HEIF, BMP, TIFF) আপলোড করা যাবে।');
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('ছবির সাইজ সর্বোচ্চ ১০ MB হতে পারে।');
+  }
+  const dataUrl = await compressLargeImageIfNeeded(file);
   const res = await apiFetch<{ url: string }>('/api/upload', {
     method: 'POST',
     body: JSON.stringify({ filename: file.name, dataUrl }),

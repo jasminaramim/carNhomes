@@ -1206,7 +1206,7 @@ export const SellerDashboardPage: React.FC = () => {
                     লোকাল থেকে ছবি আপলোড
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                       multiple
                       className="hidden"
                       onChange={async (e) => {

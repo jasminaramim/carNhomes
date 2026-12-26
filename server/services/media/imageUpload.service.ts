@@ -42,7 +42,8 @@ export class ImageUploadService {
   }
 
   async upload(db: Db, dataUrl: string, filename: string | undefined, uploadedBy: string): Promise<ImageUploadResult> {
-    const parsed = parseAndValidateImageDataUrl(dataUrl, filename);
+    const rawParsed = parseAndValidateImageDataUrl(dataUrl, filename);
+    const parsed = await this.normalizeImage(rawParsed);
     const provider = this.getProvider();
 
     if (provider === 'imgbb') {
@@ -60,6 +61,52 @@ export class ImageUploadService {
     }
 
     return this.uploadToMongo(db, parsed, uploadedBy);
+  }
+
+  /**
+   * Converts AVIF, iOS HEIC/HEIF, BMP, TIFF (and non-standard JPEG aliases)
+   * into universally compatible JPEG so ImgBB/S3/Mongo and ALL browsers render them cleanly.
+   */
+  private async normalizeImage(parsed: ParsedImage): Promise<ParsedImage> {
+    const needsConvert = ['avif', 'heic', 'heif', 'bmp', 'tif'].includes(parsed.ext);
+    if (!needsConvert) return parsed;
+
+    let convertedBuffer: Buffer | null = null;
+
+    if (parsed.ext === 'heic' || parsed.ext === 'heif') {
+      try {
+        const heicConvertMod = await import('heic-convert');
+        const convert = heicConvertMod.default || heicConvertMod;
+        const out = await convert({
+          buffer: parsed.buffer,
+          format: 'JPEG',
+          quality: 0.9,
+        });
+        convertedBuffer = Buffer.from(out);
+      } catch (err) {
+        console.warn('[ImageUpload] heic-convert failed, trying sharp:', err instanceof Error ? err.message : err);
+      }
+    }
+
+    if (!convertedBuffer) {
+      const sharpMod = await import('sharp');
+      const sharp = sharpMod.default;
+      convertedBuffer = await sharp(parsed.buffer)
+        .rotate()
+        .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 90, mozjpeg: true })
+        .toBuffer();
+    }
+
+    const newSafeId = parsed.safeId.replace(/\.[^.]+$/, '') + '.jpg';
+    return {
+      mimeType: 'image/jpeg',
+      ext: 'jpg',
+      base64: convertedBuffer.toString('base64'),
+      buffer: convertedBuffer,
+      filename: parsed.filename.replace(/\.[^.]+$/, '') + '.jpg',
+      safeId: newSafeId,
+    };
   }
 
   private async uploadToImgBB(parsed: ParsedImage): Promise<ImageUploadResult> {

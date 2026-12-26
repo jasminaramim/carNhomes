@@ -1130,7 +1130,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {uploadingField === 'accessory' ? 'আপলোড হচ্ছে...' : 'ছবি আপলোড'}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                   className="hidden"
                   disabled={uploadingField === 'accessory'}
                   onChange={(e) => {
@@ -1911,7 +1911,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {uploadingField === 'category' ? 'আপলোড হচ্ছে...' : 'ছবি আপলোড'}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                   className="hidden"
                   disabled={uploadingField === 'category'}
                   onChange={(e) => {

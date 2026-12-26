@@ -358,7 +358,7 @@ export const UserDashboardPage: React.FC = () => {
                 {uploadingPhoto ? 'আপলোড হচ্ছে...' : appPhoto ? 'ছবি পরিবর্তন করুন' : 'ছবি / লোগো আপলোড'}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                   className="hidden"
                   disabled={uploadingPhoto}
                   onChange={async (e) => {
@@ -1000,7 +1000,7 @@ export const UserDashboardPage: React.FC = () => {
                     {uploadingPhoto ? 'আপলোড হচ্ছে...' : appPhoto ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন'}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                       className="hidden"
                       disabled={uploadingPhoto}
                       onChange={async (e) => {

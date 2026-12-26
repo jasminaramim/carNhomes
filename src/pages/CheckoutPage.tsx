@@ -521,7 +521,7 @@ export const CheckoutPage: React.FC = () => {
                               {uploadingShot ? 'আপলোড হচ্ছে...' : 'স্ক্রিনশট ছবি নির্বাচন করুন'}
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/*,.avif,.heic,.heif,.webp,.jpg,.jpeg,.jfif,.png,.gif,.bmp,.tif,.tiff"
                                 className="hidden"
                                 disabled={uploadingShot}
                                 onChange={handleScreenshotUpload}
