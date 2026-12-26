@@ -42,6 +42,12 @@ export async function createVideo(req: Request, res: Response): Promise<void> {
     return;
   }
 
+  const cleanVideoUrl = normalizeVideoUrl(parsed.data.videoUrl);
+  if (!cleanVideoUrl) {
+    res.status(400).json({ error: 'ভিডিও সংরক্ষণ করতে একটি সঠিক YouTube বা ভিডিও লিংক দেওয়া বাধ্যতামূলক।' });
+    return;
+  }
+
   const id = parsed.data.id ? safeId(parsed.data.id) : genId('vid');
   const now = new Date();
   const payload = {
@@ -49,7 +55,7 @@ export async function createVideo(req: Request, res: Response): Promise<void> {
     category: parsed.data.category,
     title: parsed.data.title,
     summary: parsed.data.summary,
-    videoUrl: normalizeVideoUrl(parsed.data.videoUrl),
+    videoUrl: cleanVideoUrl,
     thumbnail: sanitizeImageList([parsed.data.thumbnail], 1)[0] || DEFAULT_THUMB,
     duration: (parsed.data.duration || '').trim().slice(0, 24),
     viewsLabel: (parsed.data.viewsLabel || '').trim().slice(0, 40),
@@ -78,6 +84,12 @@ export async function updateVideo(req: Request, res: Response): Promise<void> {
     return;
   }
 
+  const cleanVideoUrl = normalizeVideoUrl(parsed.data.videoUrl);
+  if (!cleanVideoUrl) {
+    res.status(400).json({ error: 'ভিডিও আপডেট করতে একটি সঠিক YouTube বা ভিডিও লিংক দেওয়া বাধ্যতামূলক।' });
+    return;
+  }
+
   await Collections.videos(db).updateOne(
     { id },
     {
@@ -85,7 +97,7 @@ export async function updateVideo(req: Request, res: Response): Promise<void> {
         category: parsed.data.category,
         title: parsed.data.title,
         summary: parsed.data.summary,
-        videoUrl: normalizeVideoUrl(parsed.data.videoUrl),
+        videoUrl: cleanVideoUrl,
         thumbnail: sanitizeImageList([parsed.data.thumbnail], 1)[0] || DEFAULT_THUMB,
         duration: (parsed.data.duration || '').trim().slice(0, 24),
         viewsLabel: (parsed.data.viewsLabel || '').trim().slice(0, 40),

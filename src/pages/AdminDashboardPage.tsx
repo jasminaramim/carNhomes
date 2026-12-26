@@ -371,13 +371,18 @@ export const AdminDashboardPage: React.FC = () => {
 
   const handleSaveVideo = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanVideoUrl = vidUrl.trim();
+    if (!cleanVideoUrl || !/^https?:\/\//i.test(cleanVideoUrl)) {
+      notify('আগে YouTube ভিডিও আপলোড করুন অথবা একটি সঠিক YouTube ভিডিও লিংক দিন।', 'error');
+      return;
+    }
     try {
       await saveVideo({
         id: editingVideoId || undefined,
         category: vidCategory,
         title: vidTitle,
         summary: vidSummary,
-        videoUrl: vidUrl,
+        videoUrl: cleanVideoUrl,
         thumbnail: vidThumb || STUDIO_IMAGES.carSuvRed,
         duration: vidDuration,
         viewsLabel: vidViews,
@@ -2191,7 +2196,9 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
-                placeholder="YouTube ভিডিও URL (সরাসরি আপলোড করলে অটো বসবে)"
+                required
+                type="url"
+                placeholder="YouTube ভিডিও URL * (সরাসরি আপলোড করলে অটো বসবে)"
                 value={vidUrl}
                 onChange={(e) => setVidUrl(e.target.value)}
                 className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 text-sm"
@@ -2270,7 +2277,9 @@ export const AdminDashboardPage: React.FC = () => {
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0f7640] text-white text-sm font-semibold cursor-pointer"
+                disabled={uploadingVideo || !vidUrl.trim()}
+                title={!vidUrl.trim() ? 'আগে ভিডিও আপলোড করুন বা YouTube লিংক দিন' : undefined}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0f7640] text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" />
                 {editingVideoId ? 'আপডেট করুন' : 'ভিডিও যোগ করুন'}
