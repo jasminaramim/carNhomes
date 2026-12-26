@@ -178,7 +178,19 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
     const token = await auth.currentUser.getIdToken();
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+  let res: Response;
+  try {
+    res = await fetch(url, { ...options, headers, signal: options.signal || controller.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('সার্ভার থেকে সাড়া পেতে বেশি সময় লাগছে। ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন।');
+    }
+    throw new Error('ইন্টারনেট সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
