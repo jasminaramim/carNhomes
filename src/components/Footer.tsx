@@ -150,8 +150,21 @@ export const Footer: React.FC = () => {
             <li className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-[#22c55e] shrink-0" />
               {settings.contactEmail ? (
-                <a href={`mailto:${settings.contactEmail}`} className="hover:text-white break-all">
-                  Email Us
+                <a
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(settings.contactEmail)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={settings.contactEmail}
+                  onClick={(e) => {
+                    // On mobile/touch devices, prefer native mail app (mailto:)
+                    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                      e.preventDefault();
+                      window.location.href = `mailto:${settings.contactEmail}`;
+                    }
+                  }}
+                  className="hover:text-white break-all cursor-pointer"
+                >
+                  {settings.contactEmail}
                 </a>
               ) : (
                 <button onClick={() => navigate('/contact')} className="hover:text-white cursor-pointer">
