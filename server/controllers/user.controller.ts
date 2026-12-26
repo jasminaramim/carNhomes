@@ -153,10 +153,13 @@ export async function applyForSeller(req: AuthRequest, res: Response): Promise<v
     res.status(400).json({ error: 'আবেদন জমা দেওয়ার আগে ইমেইল ভেরিফাই করা বাধ্যতামূলক।' });
     return;
   }
-  const isPhoneVerified = Boolean(userDoc.phoneVerified && normalizeBdPhone(userDoc.phone) === phone);
-  if (!isPhoneVerified) {
-    res.status(400).json({ error: 'আবেদন জমা দেওয়ার আগে মোবাইল নম্বর ভেরিফাই করা বাধ্যতামূলক।' });
-    return;
+  const phoneVerificationEnabled = Boolean(process.env.SMS_PROVIDER?.trim() && process.env.SMS_API_KEY?.trim());
+  if (phoneVerificationEnabled) {
+    const isPhoneVerified = Boolean(userDoc.phoneVerified && normalizeBdPhone(userDoc.phone) === phone);
+    if (!isPhoneVerified) {
+      res.status(400).json({ error: 'আবেদন জমা দেওয়ার আগে মোবাইল নম্বর ভেরিফাই করা বাধ্যতামূলক।' });
+      return;
+    }
   }
   if (address.length < 5) {
     res.status(400).json({ error: 'পূর্ণ ঠিকানা লিখুন।' });
