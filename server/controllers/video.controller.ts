@@ -26,7 +26,7 @@ export async function listVideos(req: AuthRequest, res: Response): Promise<void>
 
   const docs = await Collections.videos(db)
     .find(filter)
-    .sort({ featured: -1, createdAt: -1 })
+    .sort({ createdAt: -1 })
     .limit(100)
     .toArray();
   res.json(docs.map(cleanDoc));

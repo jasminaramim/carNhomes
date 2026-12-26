@@ -1591,14 +1591,15 @@ export const AdminDashboardPage: React.FC = () => {
           if (!qUser) return true;
           return `${u.displayName} ${u.email} ${u.phone || ''} ${u.businessName || ''} ${u.city || ''}`.toLowerCase().includes(qUser);
         });
-        // Always pin pending seller applicants at the very top (newest first)
+        // Always pin pending seller applicants at the very top, then sort strictly newest createdAt first
         const filteredUsers = [...baseUsers].sort((a, b) => {
           const aPend = a.sellerApplicationStatus === 'pending' ? 1 : 0;
           const bPend = b.sellerApplicationStatus === 'pending' ? 1 : 0;
           if (aPend !== bPend) return bPend - aPend;
-          const aTime = getTs(a.sellerAppliedAt || a.updatedAt || a.createdAt);
-          const bTime = getTs(b.sellerAppliedAt || b.updatedAt || b.createdAt);
-          return bTime - aTime;
+          if (aPend && bPend) {
+            return getTs(b.sellerAppliedAt || b.createdAt) - getTs(a.sellerAppliedAt || a.createdAt);
+          }
+          return getTs(b.createdAt) - getTs(a.createdAt);
         });
         return (
           <div className="space-y-4">

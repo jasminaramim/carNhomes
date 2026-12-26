@@ -91,7 +91,7 @@ export async function listUsers(_req: Request, res: Response): Promise<void> {
   const db = ensureMongo(res);
   if (!db) return;
 
-  const docs = await Collections.users(db).find({}).limit(150).toArray();
+  const docs = await Collections.users(db).find({}).sort({ createdAt: -1 }).limit(150).toArray();
   res.json(docs.map(cleanDoc));
 }
 
