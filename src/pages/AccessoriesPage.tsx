@@ -13,6 +13,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
   const [keyword, setKeyword] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState('সব');
   const [activeSectionKey, setActiveSectionKey] = useState<string | null>(null);
+  const [showAllItems, setShowAllItems] = useState(false);
   const [maxPrice, setMaxPrice] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
 
@@ -163,32 +164,68 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
         </div>
       ) : (
         <div className="space-y-14">
-          {/* First: All Accessories Grid */}
+          {/* First: All Accessories Grid (10 initially with View All / Show Less on top & bottom) */}
           <section>
-            <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                  {selectedCategory === 'সব' ? 'All Accessories' : selectedCategory}
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
-                  Showing {filtered.length} products
-                </p>
-              </div>
-              {selectedCategory !== 'সব' && (
-                <button
-                  onClick={() => setSelectedCategory('সব')}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
-                >
-                  View All
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-              {filtered.map((product) => (
-                <AccessoryCard key={product.id} product={product} />
-              ))}
-            </div>
+            {(() => {
+              const hasMore = filtered.length > 10;
+              const displayed = showAllItems || !hasMore ? filtered : filtered.slice(0, 10);
+              return (
+                <>
+                  <div className="flex items-start sm:items-end justify-between gap-2 mb-5">
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                        {selectedCategory === 'সব' ? 'All Accessories' : selectedCategory}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                        Showing {displayed.length} of {filtered.length} products
+                      </p>
+                    </div>
+                    {selectedCategory !== 'সব' ? (
+                      <button
+                        onClick={() => {
+                          setSelectedCategory('সব');
+                          setShowAllItems(false);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                      >
+                        View All Accessories
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setShowAllItems((v) => !v);
+                          if (hasMore && !showAllItems) setActiveSectionKey(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                      >
+                        {hasMore && showAllItems ? 'Show Less' : 'View All Accessories'}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+                    {displayed.map((product) => (
+                      <AccessoryCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                  {hasMore && (
+                    <div className="mt-7 flex justify-center">
+                      <button
+                        onClick={() => {
+                          setShowAllItems((v) => !v);
+                          if (!showAllItems) setActiveSectionKey(null);
+                        }}
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
+                      >
+                        {showAllItems ? 'Show Less' : `View All Accessories (${filtered.length})`}
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </section>
 
           {/* Below: Structured Accessory Sections (when viewing All) */}
@@ -228,7 +265,14 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                       </div>
                       {sec.items.length > 0 && (
                         <button
-                          onClick={() => setActiveSectionKey(isExpanded ? null : sec.key)}
+                          onClick={() => {
+                            if (isExpanded) {
+                              setActiveSectionKey(null);
+                            } else {
+                              setShowAllItems(false);
+                              setActiveSectionKey(sec.key);
+                            }
+                          }}
                           className="shrink-0 inline-flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-xs sm:text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                         >
                           {isExpanded ? 'Show Less' : `View All (${sec.items.length})`}
@@ -259,7 +303,14 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
                         {hasMoreSec && (
                           <div className="mt-6 flex justify-center">
                             <button
-                              onClick={() => setActiveSectionKey(isExpanded ? null : sec.key)}
+                              onClick={() => {
+                            if (isExpanded) {
+                              setActiveSectionKey(null);
+                            } else {
+                              setShowAllItems(false);
+                              setActiveSectionKey(sec.key);
+                            }
+                          }}
                               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d5ecdf] text-[#0f7640] text-sm font-semibold border border-[#cce7d7] cursor-pointer whitespace-nowrap"
                             >
                               {isExpanded ? 'Show Less' : `View All ${sec.title} (${sec.items.length})`}
