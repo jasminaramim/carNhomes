@@ -49,7 +49,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
     }
   };
   const [maxPrice, setMaxPrice] = useState('');
-  const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
+  const [sortBy, setSortBy] = useState<'newest' | 'featured' | 'price_asc' | 'price_desc'>('newest');
 
   useEffect(() => {
     setKeyword(initialQuery);
@@ -100,7 +100,17 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
       .sort((a, b) => {
         if (sortBy === 'price_asc') return a.price - b.price;
         if (sortBy === 'price_desc') return b.price - a.price;
-        return Number(b.featured) - Number(a.featured);
+        if (sortBy === 'featured') {
+          const fDiff = Number(b.featured) - Number(a.featured);
+          if (fDiff !== 0) return fDiff;
+        }
+        const getTs = (v: unknown) => {
+          if (!v) return 0;
+          if (typeof v === 'string' || typeof v === 'number') return new Date(v).getTime() || 0;
+          const m = v as { toMillis?: () => number; seconds?: number };
+          return typeof m.toMillis === 'function' ? m.toMillis() : typeof m.seconds === 'number' ? m.seconds * 1000 : 0;
+        };
+        return getTs(b.createdAt) - getTs(a.createdAt);
       });
   }, [products, keyword, selectedCategory, maxPrice, sortBy]);
 
@@ -169,6 +179,7 @@ export const AccessoriesPage: React.FC<{ initialQuery?: string }> = ({ initialQu
               aria-label="পণ্য সাজান"
               className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
             >
+              <option value="newest">সাজান: নতুন আগে</option>
               <option value="featured">সাজান: জনপ্রিয়</option>
               <option value="price_asc">দাম: কম থেকে বেশি</option>
               <option value="price_desc">দাম: বেশি থেকে কম</option>

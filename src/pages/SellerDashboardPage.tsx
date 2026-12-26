@@ -348,7 +348,11 @@ export const SellerDashboardPage: React.FC = () => {
 
     const specs =
       category === 'properties'
-        ? { propertyType, bedrooms, bathrooms, areaSqft, condition }
+        ? propertyType === 'Land'
+          ? { propertyType, areaSqft, roadWidth: bedrooms, landPapers: bathrooms, condition }
+          : propertyType === 'Commercial Property'
+            ? { propertyType, areaSqft, floor: bedrooms, parking: bathrooms, condition }
+            : { propertyType, bedrooms, bathrooms, areaSqft, condition }
         : category === 'bikes'
           ? { engine, transmission, mileage, fuelCapacity, brakeSystem, condition }
           : { engine, transmission, mileage, seats, fuelType, condition };
@@ -1147,9 +1151,25 @@ export const SellerDashboardPage: React.FC = () => {
                     <option value="Land">জমি</option>
                     <option value="Commercial Property">কমার্শিয়াল প্রপার্টি</option>
                   </select>
-                  <input type="text" placeholder="বেডরুম" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-                  <input type="text" placeholder="বাথরুম" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-                  <input type="text" placeholder="আয়তন (বর্গফুট)" value={areaSqft} onChange={(e) => setAreaSqft(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                  {propertyType === 'Land' ? (
+                    <>
+                      <input type="text" placeholder="জমির পরিমাণ (কাঠা/শতাংশ)" value={areaSqft} onChange={(e) => setAreaSqft(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="রাস্তার প্রস্থ (ফুট)" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="কাগজপত্র / ধরন (নামজারি)" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                    </>
+                  ) : propertyType === 'Commercial Property' ? (
+                    <>
+                      <input type="text" placeholder="আয়তন (বর্গফুট)" value={areaSqft} onChange={(e) => setAreaSqft(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="ফ্লোর / তলা" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="পার্কিং / সুবিধা" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                    </>
+                  ) : (
+                    <>
+                      <input type="text" placeholder="বেডরুম" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="বাথরুম" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                      <input type="text" placeholder="আয়তন (বর্গফুট)" value={areaSqft} onChange={(e) => setAreaSqft(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                    </>
+                  )}
                 </div>
               )}
 

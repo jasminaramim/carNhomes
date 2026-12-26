@@ -151,8 +151,14 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
     return list.sort((a, b) => {
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
-      const ta = a.createdAt?.toMillis?.() ?? 0;
-      const tb = b.createdAt?.toMillis?.() ?? 0;
+      const getTs = (v: unknown) => {
+        if (!v) return 0;
+        if (typeof v === 'string' || typeof v === 'number') return new Date(v).getTime() || 0;
+        const m = v as { toMillis?: () => number; seconds?: number };
+        return typeof m.toMillis === 'function' ? m.toMillis() : typeof m.seconds === 'number' ? m.seconds * 1000 : 0;
+      };
+      const ta = getTs(a.createdAt);
+      const tb = getTs(b.createdAt);
       return sortBy === 'oldest' ? ta - tb : tb - ta;
     });
   }, [items, keyword, location, minPrice, maxPrice, attribute, sortBy, selectedSubCat]);
