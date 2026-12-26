@@ -37,13 +37,22 @@ export async function sendOtpEmail(
   }
 
   const isSignup = purpose === 'signup';
+  const isSellerEmail = purpose === 'seller_email';
   const subject = isSignup
     ? `${otp} — CarNhomes ইমেইল যাচাই OTP কোড`
-    : `${otp} — CarNhomes পাসওয়ার্ড রিসেট OTP কোড`;
-  const heading = isSignup ? 'ইমেইল যাচাই করুন' : 'পাসওয়ার্ড রিসেট অনুরোধ';
+    : isSellerEmail
+      ? `${otp} — CarNhomes বিক্রেতা ইমেইল যাচাই OTP কোড`
+      : `${otp} — CarNhomes পাসওয়ার্ড রিসেট OTP কোড`;
+  const heading = isSignup
+    ? 'ইমেইল যাচাই করুন'
+    : isSellerEmail
+      ? 'বিক্রেতা আবেদনের ইমেইল যাচাই'
+      : 'পাসওয়ার্ড রিসেট অনুরোধ';
   const bodyText = isSignup
     ? 'কারএনহোমস-এ অ্যাকাউন্ট তৈরি করার জন্য ধন্যবাদ! আপনার ইমেইল ঠিকানা যাচাই করতে নিচের ৬ সংখ্যার OTP কোডটি ব্যবহার করুন:'
-    : 'আপনার কারএনহোমস অ্যাকাউন্টের পাসওয়ার্ড রিসেট করতে নিচের ৬ সংখ্যার OTP কোডটি ব্যবহার করুন:';
+    : isSellerEmail
+      ? 'বিক্রেতা (Seller) হিসেবে আপনার ইমেইল ঠিকানা যাচাই করতে নিচের ৬ সংখ্যার OTP কোডটি ব্যবহার করুন:'
+      : 'আপনার কারএনহোমস অ্যাকাউন্টের পাসওয়ার্ড রিসেট করতে নিচের ৬ সংখ্যার OTP কোডটি ব্যবহার করুন:';
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #f8faf9; padding: 24px; border-radius: 16px;">

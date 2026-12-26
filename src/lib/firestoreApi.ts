@@ -454,6 +454,48 @@ export async function applyAsSeller(payload: {
   });
 }
 
+export async function sendSellerEmailOtpApi(): Promise<{
+  ok: boolean;
+  alreadyVerified?: boolean;
+  emailVerified?: boolean;
+  mailSent?: boolean;
+  resendCooldownSeconds?: number;
+  devOtp?: string;
+}> {
+  return apiFetch('/api/users/seller-verify/send-email-otp', { method: 'POST' });
+}
+
+export async function verifySellerEmailOtpApi(code: string): Promise<{ ok: boolean; emailVerified: boolean }> {
+  return apiFetch('/api/users/seller-verify/verify-email-otp', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function sendSellerPhoneOtpApi(phone: string): Promise<{
+  ok: boolean;
+  phone: string;
+  smsSent: boolean;
+  smsError?: string;
+  resendCooldownSeconds?: number;
+  devOtp?: string;
+}> {
+  return apiFetch('/api/users/seller-verify/send-phone-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function verifySellerPhoneOtpApi(
+  phone: string,
+  code: string
+): Promise<{ ok: boolean; phone: string; phoneVerified: boolean }> {
+  return apiFetch('/api/users/seller-verify/verify-phone-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone, code }),
+  });
+}
+
 export async function adminUpdateUser(
   uid: string,
   updates: {

@@ -1722,6 +1722,20 @@ export const AdminDashboardPage: React.FC = () => {
                               {u.city || ''}
                             </p>
                           )}
+                          {(u.emailVerified || u.phoneVerified) && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {u.emailVerified && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-bold">
+                                  Email ✓
+                                </span>
+                              )}
+                              {u.phoneVerified && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[9px] font-bold">
+                                  Phone ✓
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {isPendingSeller && (
                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-bold">
                               আবেদন অপেক্ষমাণ

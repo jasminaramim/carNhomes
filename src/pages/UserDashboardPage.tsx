@@ -1,8 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  CheckCircle2,
   Heart,
   LogOut,
+  Mail,
   Package,
+  Phone,
   ShieldCheck,
   Store,
   Trash2,
@@ -17,8 +20,12 @@ import {
   fetchOrderItems,
   fetchUserOrders,
   removeFromWishlist,
+  sendSellerEmailOtpApi,
+  sendSellerPhoneOtpApi,
   updateUserProfile,
   uploadLocalImage,
+  verifySellerEmailOtpApi,
+  verifySellerPhoneOtpApi,
 } from '../lib/firestoreApi';
 import { OrderItem, OrderRecord } from '../types/marketplace';
 import { formatBDT, formatTimestamp, parseFirestoreError } from '../lib/validation';
@@ -58,6 +65,35 @@ export const UserDashboardPage: React.FC = () => {
   const [appPhoto, setAppPhoto] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
+  // Seller modal Email & Phone verification states
+  const [emailVerifiedLocal, setEmailVerifiedLocal] = useState(false);
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtp, setEmailOtp] = useState('');
+  const [emailCooldown, setEmailCooldown] = useState(0);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailVerifying, setEmailVerifying] = useState(false);
+
+  const [phoneVerifiedLocal, setPhoneVerifiedLocal] = useState(false);
+  const [verifiedPhoneNum, setVerifiedPhoneNum] = useState('');
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneOtp, setPhoneOtp] = useState('');
+  const [phoneCooldown, setPhoneCooldown] = useState(0);
+  const [phoneSending, setPhoneSending] = useState(false);
+  const [phoneVerifying, setPhoneVerifying] = useState(false);
+  const [smsNotice, setSmsNotice] = useState('');
+
+  useEffect(() => {
+    if (emailCooldown <= 0) return;
+    const t = window.setInterval(() => setEmailCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [emailCooldown]);
+
+  useEffect(() => {
+    if (phoneCooldown <= 0) return;
+    const t = window.setInterval(() => setPhoneCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [phoneCooldown]);
+
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderItemsMap, setOrderItemsMap] = useState<Record<string, OrderItem[]>>({});
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -71,8 +107,13 @@ export const UserDashboardPage: React.FC = () => {
       setBusinessName(profile.businessName || '');
       if (profile.sellerAge) setAppAge(String(profile.sellerAge));
       setAppPhoto(profile.photoURL || profile.sellerPhoto || '');
+      if (profile.emailVerified || user?.emailVerified) setEmailVerifiedLocal(true);
+      if (profile.phoneVerified && profile.phone) {
+        setPhoneVerifiedLocal(true);
+        setVerifiedPhoneNum(profile.phone);
+      }
     }
-  }, [profile]);
+  }, [profile, user?.emailVerified]);
 
   const loadOrders = useCallback(async () => {
     if (!user) return;
@@ -689,13 +730,231 @@ export const UserDashboardPage: React.FC = () => {
                   <input
                     required
                     type="tel"
-                    minLength={7}
+                    inputMode="numeric"
+                    maxLength={14}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPhone(val);
+                      const cleaned = val.replace(/[^\d]/g, '').replace(/^8801/, '01');
+                      if (verifiedPhoneNum && cleaned !== verifiedPhoneNum) {
+                        setPhoneVerifiedLocal(false);
+                        setPhoneOtpSent(false);
+                        setPhoneOtp('');
+                      }
+                    }}
                     placeholder="01XXXXXXXXX"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
                   />
                 </div>
+              </div>
+
+              {/* Email Verification Row */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Mail className="w-4 h-4 text-[#0f7640] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-slate-700">ইমেইল ভেরিফিকেশন</p>
+                      <p className="text-[11px] text-slate-500 truncate">{user?.email || profile?.email}</p>
+                    </div>
+                  </div>
+                  {emailVerifiedLocal ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      ভেরিফায়েড
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={emailSending || emailCooldown > 0}
+                      onClick={async () => {
+                        setEmailSending(true);
+                        try {
+                          const res = await sendSellerEmailOtpApi();
+                          if (res.alreadyVerified || res.emailVerified) {
+                            setEmailVerifiedLocal(true);
+                            await refreshProfile();
+                            notify('আপনার ইমেইল ইতিমধ্যেই ভেরিফায়েড!', 'success');
+                          } else {
+                            setEmailOtpSent(true);
+                            setEmailCooldown(res.resendCooldownSeconds || 60);
+                            notify(
+                              res.devOtp
+                                ? `Dev OTP: ${res.devOtp}`
+                                : 'আপনার ইমেইলে ৬ সংখ্যার OTP পাঠানো হয়েছে!',
+                              'success'
+                            );
+                          }
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setEmailSending(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                    >
+                      {emailSending
+                        ? 'পাঠানো হচ্ছে...'
+                        : emailCooldown > 0
+                          ? `পুনরায় (${emailCooldown}s)`
+                          : emailOtpSent
+                            ? 'পুনরায় OTP পাঠান'
+                            : 'Verify Email'}
+                    </button>
+                  )}
+                </div>
+
+                {!emailVerifiedLocal && emailOtpSent && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={emailOtp}
+                      onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="৬ সংখ্যার OTP লিখুন"
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                    />
+                    <button
+                      type="button"
+                      disabled={emailVerifying || emailOtp.length !== 6}
+                      onClick={async () => {
+                        setEmailVerifying(true);
+                        try {
+                          await verifySellerEmailOtpApi(emailOtp);
+                          setEmailVerifiedLocal(true);
+                          setEmailOtpSent(false);
+                          setEmailOtp('');
+                          await refreshProfile();
+                          notify('ইমেইল সফলভাবে ভেরিফায়েড হয়েছে!', 'success');
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setEmailVerifying(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0c2317] hover:bg-[#0f7640] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {emailVerifying ? 'যাচাই...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Phone Number Verification Row */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Phone className="w-4 h-4 text-[#0f7640] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-slate-700">মোবাইল নম্বর ভেরিফিকেশন</p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {phone.trim() || '১১ সংখ্যার নম্বর দিন (01XXXXXXXXX)'}
+                      </p>
+                    </div>
+                  </div>
+                  {phoneVerifiedLocal ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      ভেরিফায়েড
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={phoneSending || phoneCooldown > 0}
+                      onClick={async () => {
+                        const normalized = phone.replace(/[^\d]/g, '').replace(/^8801/, '01');
+                        if (!/^01[3-9]\d{8}$/.test(normalized)) {
+                          notify('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।', 'error');
+                          return;
+                        }
+                        setPhoneSending(true);
+                        setSmsNotice('');
+                        try {
+                          const res = await sendSellerPhoneOtpApi(normalized);
+                          setPhone(res.phone);
+                          setPhoneCooldown(res.resendCooldownSeconds || 60);
+                          if (res.smsSent) {
+                            setPhoneOtpSent(true);
+                            notify('আপনার মোবাইলে ৬ সংখ্যার OTP পাঠানো হয়েছে!', 'success');
+                          } else if (res.devOtp) {
+                            setPhoneOtpSent(true);
+                            setSmsNotice(`SMS গেটওয়ে সেট না থাকায় ডেভ কোড: ${res.devOtp}`);
+                            notify(`SMS গেটওয়ে সেট নেই (Dev OTP: ${res.devOtp})`, 'info');
+                          } else {
+                            setPhoneOtpSent(false);
+                            setSmsNotice(
+                              res.smsError ||
+                                'SMS গেটওয়ে এখনো কনফিগার করা হয়নি। তবে সঠিক ১১ সংখ্যার নম্বর দিয়ে আবেদন করতে পারবেন।'
+                            );
+                            notify('SMS গেটওয়ে এখনো সেট করা হয়নি।', 'info');
+                          }
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setPhoneSending(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0f7640] hover:bg-[#0c5e33] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                    >
+                      {phoneSending
+                        ? 'পাঠানো হচ্ছে...'
+                        : phoneCooldown > 0
+                          ? `পুনরায় (${phoneCooldown}s)`
+                          : phoneOtpSent
+                            ? 'পুনরায় OTP পাঠান'
+                            : 'Verify Number'}
+                    </button>
+                  )}
+                </div>
+
+                {smsNotice && !phoneVerifiedLocal && (
+                  <p className="text-[10.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                    {smsNotice}
+                  </p>
+                )}
+
+                {!phoneVerifiedLocal && phoneOtpSent && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={phoneOtp}
+                      onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="৬ সংখ্যার OTP লিখুন"
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-[#0f7640]/30"
+                    />
+                    <button
+                      type="button"
+                      disabled={phoneVerifying || phoneOtp.length !== 6}
+                      onClick={async () => {
+                        setPhoneVerifying(true);
+                        try {
+                          const res = await verifySellerPhoneOtpApi(phone, phoneOtp);
+                          setPhone(res.phone);
+                          setVerifiedPhoneNum(res.phone);
+                          setPhoneVerifiedLocal(true);
+                          setPhoneOtpSent(false);
+                          setPhoneOtp('');
+                          setSmsNotice('');
+                          await refreshProfile();
+                          notify('মোবাইল নম্বর সফলভাবে ভেরিফায়েড হয়েছে!', 'success');
+                        } catch (err) {
+                          notify(parseFirestoreError(err), 'error');
+                        } finally {
+                          setPhoneVerifying(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0c2317] hover:bg-[#0f7640] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {phoneVerifying ? 'যাচাই...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div>

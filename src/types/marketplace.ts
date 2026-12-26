@@ -24,6 +24,8 @@ export interface UserPrivate {
   sellerAge?: number;
   sellerPhoto?: string;
   sellerAppliedAt?: Timestamp;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }

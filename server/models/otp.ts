@@ -2,8 +2,9 @@ import crypto from 'crypto';
 import type { Db } from 'mongodb';
 import { env } from '../config/env.ts';
 import { sendOtpEmail } from '../services/mail.service.ts';
+import { sendOtpSms } from '../services/sms.service.ts';
 
-export type OtpPurpose = 'signup' | 'reset';
+export type OtpPurpose = 'signup' | 'reset' | 'seller_email' | 'seller_phone';
 
 export const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes expiry
 export const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds cooldown
@@ -144,6 +145,77 @@ export async function verifyOtpCode(
     { $set: { verified: true, verifiedAt: new Date(), updatedAt: new Date() } }
   );
   return { ok: true };
+}
+
+export async function issuePhoneOtp(
+  db: Db,
+  rawPhone: string,
+  purpose: OtpPurpose = 'seller_phone'
+): Promise<
+  | {
+      ok: true;
+      smsSent: boolean;
+      smsError?: string;
+      expiresInSeconds: number;
+      resendCooldownSeconds: number;
+      devOtp?: string;
+    }
+  | { ok: false; retryAfterSeconds: number }
+> {
+  const key = `phone:${rawPhone.trim()}`;
+  const now = Date.now();
+  const col = db.collection('otps');
+
+  const existing = await col.findOne({ email: key, purpose });
+  if (existing && typeof existing.lastSentAt === 'number') {
+    const elapsed = now - existing.lastSentAt;
+    if (elapsed < OTP_RESEND_COOLDOWN_MS) {
+      return {
+        ok: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000)),
+      };
+    }
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = hashOtp(key, purpose, code);
+
+  await col.updateOne(
+    { email: key, purpose },
+    {
+      $set: {
+        email: key,
+        purpose,
+        codeHash,
+        attempts: 0,
+        verified: false,
+        lastSentAt: now,
+        expiresAt: now + OTP_TTL_MS,
+        updatedAt: new Date(now),
+      },
+      $setOnInsert: { createdAt: new Date(now) },
+    },
+    { upsert: true }
+  );
+
+  const smsResult = await sendOtpSms(rawPhone.trim(), code);
+  if (smsResult.sent) {
+    console.log(`[OTP:${purpose}] SMS sent successfully to ${rawPhone.trim()} via ${smsResult.provider}`);
+  } else {
+    console.warn(`[OTP:${purpose}] SMS not sent to ${rawPhone.trim()}: ${smsResult.error || 'unknown'}`);
+    if (!env.isProd) {
+      console.log(`[OTP:${purpose}] Dev fallback OTP for ${rawPhone.trim()} => ${code} (valid 5 min)`);
+    }
+  }
+
+  return {
+    ok: true,
+    smsSent: smsResult.sent,
+    ...(smsResult.error ? { smsError: smsResult.error } : {}),
+    expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+    resendCooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+    ...(!env.isProd && !smsResult.sent ? { devOtp: code } : {}),
+  };
 }
 
 export async function consumeVerifiedOtp(
